@@ -1,0 +1,62 @@
+{
+  "name": "whylog",
+  "version": "0.1.0",
+  "description": "Git-native decision memory for AI coding agents.",
+  "license": "MIT",
+  "keywords": [
+    "git",
+    "whylog",
+    "cli",
+    "developer-experience",
+    "commit-message",
+    "trailers",
+    "lore-compatible",
+    "conventional-commits"
+  ],
+  "homepage": "https://github.com/Juhwa-Lee1023/Lore-compatible#readme",
+  "bugs": {
+    "url": "https://github.com/Juhwa-Lee1023/Lore-compatible/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Juhwa-Lee1023/Lore-compatible.git"
+  },
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "bin": {
+    "whylog": "dist/bin/whylog.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md",
+    "LICENSE",
+    "README.md",
+    "docs",
+    "examples"
+  ],
+  "scripts": {
+    "clean": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "npm run clean && tsc -p tsconfig.build.json",
+    "check": "tsc -p tsconfig.json --noEmit",
+    "rename:audit": "node scripts/rename-audit.mjs",
+    "pr:check": "npm run check && npm run build && npm test && npm run rename:audit && node dist/bin/whylog.js help && node dist/bin/whylog.js validate --help && npm run pack:check && npm run pack:smoke && npm pack --dry-run --ignore-scripts",
+    "ci:verify": "npm run pr:check",
+    "pack:check": "node scripts/pack-check.mjs",
+    "pack:smoke": "node scripts/pack-smoke.mjs",
+    "prepare": "npm run build",
+    "test": "tsx --test tests/**/*.test.ts",
+    "test:unit": "tsx --test tests/unit/**/*.test.ts",
+    "test:integration": "tsx --test tests/integration/**/*.test.ts",
+    "dev": "tsx src/bin/whylog.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^24.6.0",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

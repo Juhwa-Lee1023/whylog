@@ -1,0 +1,20 @@
+name: Question
+description: Ask a usage or integration question about whylog.
+title: "[Question]: "
+labels:
+  - question
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Your question
+      description: Ask the question and include enough context for someone else to reproduce the situation.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Relevant context
+      description: Commands run, repository layout, logs, or docs already checked.
+    validations:
+      required: false

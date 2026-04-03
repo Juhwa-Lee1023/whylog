@@ -1,0 +1,11 @@
+---
+description: whylog project rule
+alwaysApply: true
+---
+
+Before editing, inspect relevant context with `whylog context <path>`.
+Use `whylog why <path:line>` for specific locations and `whylog search <query>` when the path is unclear.
+Avoid repeating rejected approaches.
+Commit with `whylog commit`.
+Run `whylog validate` before committing.
+Never include secrets, internal URLs, or personal data in trailers.

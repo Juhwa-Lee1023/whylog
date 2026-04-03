@@ -1,0 +1,26 @@
+{
+  "title": "feat(core): add structured context",
+  "why": "We need to preserve decision context in commit trailers.",
+  "constraints": [
+    "Must not require a server"
+  ],
+  "rejected": [
+    "Introduce a database"
+  ],
+  "directives": [
+    "Revisit after first team rollout"
+  ],
+  "tested": [
+    "Unit tests"
+  ],
+  "notTested": [
+    "Large repo migration"
+  ],
+  "confidence": "medium",
+  "scopeRisk": "low",
+  "reversibility": "clean",
+  "supersedes": [],
+  "dependsOn": [],
+  "related": [],
+  "loreId": "abc123def4"
+}

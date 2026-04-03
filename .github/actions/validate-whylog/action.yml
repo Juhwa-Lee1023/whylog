@@ -1,0 +1,19 @@
+name: validate-whylog
+description: Validate commit context with a local or on-demand whylog CLI
+
+inputs:
+  target:
+    description: Validation target flags for whylog validate
+    required: false
+    default: --rev HEAD --strict --skip-unstructured
+
+runs:
+  using: composite
+  steps:
+    - name: Run whylog validate
+      shell: bash
+      run: |
+        if [ -x ./node_modules/.bin/whylog ]; then
+          exec ./node_modules/.bin/whylog validate ${{ inputs.target }}
+        fi
+        exec npx --yes --package='git+https://github.com/Juhwa-Lee1023/Lore-compatible.git#main' whylog validate ${{ inputs.target }}

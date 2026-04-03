@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: whylog docs
+    url: https://github.com/Juhwa-Lee1023/Lore-compatible/blob/main/README.md
+    about: Read the README and release docs before filing an issue.
+  - name: Security report
+    url: https://github.com/Juhwa-Lee1023/Lore-compatible/blob/main/SECURITY.md
+    about: Please report security issues privately.

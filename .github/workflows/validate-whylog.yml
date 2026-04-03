@@ -1,0 +1,39 @@
+name: validate-whylog
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build whylog
+        run: npm run build
+
+      - name: Validate pull request range
+        if: github.event_name == 'pull_request'
+        run: node dist/bin/whylog.js validate --range "${{ github.event.pull_request.base.sha }}..${{ github.sha }}" --strict --skip-unstructured
+
+      - name: Validate pushed head
+        if: github.event_name == 'push'
+        run: node dist/bin/whylog.js validate --rev HEAD --strict --skip-unstructured

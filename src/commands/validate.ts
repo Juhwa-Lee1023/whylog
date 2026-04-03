@@ -1,0 +1,114 @@
+import { readFile } from "node:fs/promises";
+
+import { flagBoolean, flagString, parseArgs } from "../core/argv.js";
+import { printJson } from "../core/json.js";
+import { buildDecisionIndex, listCommitHashes } from "../git/history.js";
+import { formatFindings } from "../output/format.js";
+import { validateCommit, validateMessage, validateMessageFile } from "../validation/validate.js";
+
+export async function runValidateCommand(cwd: string, argv: string[]): Promise<void> {
+  const { flags } = parseArgs(argv);
+  if (flagBoolean(flags, "help", "h")) {
+    printValidateHelp();
+    return;
+  }
+  const json = flagBoolean(flags, "json");
+  const strict = flagBoolean(flags, "strict");
+  const skipUnstructured = flagBoolean(flags, "skip-unstructured");
+  const messageFile = flagString(flags, "message-file");
+  const rev = flagString(flags, "rev");
+  const range = flagString(flags, "range");
+  const stdin = flagBoolean(flags, "stdin");
+
+  if (messageFile) {
+    const result = await validateMessageFile(cwd, messageFile, strict);
+    if (json) {
+      printJson(result);
+    } else {
+      process.stdout.write(`${formatFindings(result.findings, result.mode)}\n`);
+    }
+    process.exitCode = result.ok ? 0 : 1;
+    return;
+  }
+
+  if (stdin) {
+    const message = await readStdin();
+    const result = await validateMessage({ cwd, message, strict });
+    if (json) {
+      printJson(result);
+    } else {
+      process.stdout.write(`${formatFindings(result.findings, result.mode)}\n`);
+    }
+    process.exitCode = result.ok ? 0 : 1;
+    return;
+  }
+
+  if (range) {
+    const hashes = await listCommitHashes(cwd, { range });
+    let sharedIndex: Awaited<ReturnType<typeof buildDecisionIndex>> | undefined;
+    const indexLoader = async () => {
+      sharedIndex ??= await buildDecisionIndex(cwd);
+      return sharedIndex;
+    };
+    const commits = [];
+    let ok = true;
+    for (const hash of hashes) {
+      const result = await validateCommit(cwd, hash, strict, {
+        skipUnstructured,
+        index: sharedIndex,
+        indexLoader,
+      });
+      commits.push({ hash, ...result });
+      ok = ok && result.ok;
+    }
+    if (json) {
+      printJson({ ok, commits });
+    } else {
+      for (const commit of commits) {
+        const rendered = commit.skipped
+          ? `Validation skipped (${commit.mode}): ${commit.skipReason}`
+          : formatFindings(commit.findings, commit.mode);
+        process.stdout.write(`${commit.hash}\n${rendered}\n\n`);
+      }
+    }
+    process.exitCode = ok ? 0 : 1;
+    return;
+  }
+
+  const targetRev = rev ?? "HEAD";
+  const result = await validateCommit(cwd, targetRev, strict, { skipUnstructured });
+  if (json) {
+    printJson({ hash: targetRev, ...result });
+  } else {
+    const rendered = result.skipped
+      ? `Validation skipped (${result.mode}): ${result.skipReason}`
+      : formatFindings(result.findings, result.mode);
+    process.stdout.write(`${rendered}\n`);
+  }
+  process.exitCode = result.ok ? 0 : 1;
+}
+
+function printValidateHelp(): void {
+  process.stdout.write(`whylog validate
+
+Usage:
+  whylog validate --message-file <path> [--strict] [--json]
+  whylog validate --stdin [--strict] [--json]
+  whylog validate --rev <commit> [--strict] [--skip-unstructured] [--json]
+  whylog validate --range <a..b> [--strict] [--skip-unstructured] [--json]
+
+Exit codes:
+  0  validation passed or a non-error empty result
+  1  validation failed
+  2  invalid input such as a bad revision or range
+  3  unexpected internal failure
+`);
+}
+
+async function readStdin(): Promise<string> {
+  const chunks: Buffer[] = [];
+  for await (const chunk of process.stdin) {
+    chunks.push(Buffer.from(chunk));
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}

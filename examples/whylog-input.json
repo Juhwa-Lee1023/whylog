@@ -1,0 +1,27 @@
+{
+  "title": "feat(cache): avoid stale tenant config reuse",
+  "why": "Cross-tenant cache reuse could serve stale config after tenant switch.",
+  "constraints": [
+    "Must not add a network roundtrip on the hot path"
+  ],
+  "rejected": [
+    "Disable cache globally; too expensive under current traffic"
+  ],
+  "confidence": "medium",
+  "scopeRisk": "medium",
+  "reversibility": "clean",
+  "directives": [
+    "Revisit once tenant-scoped cache keys are rolled out"
+  ],
+  "tested": [
+    "Unit tests for tenant switch path"
+  ],
+  "notTested": [
+    "Production-like multi-tenant soak run"
+  ],
+  "supersedes": [],
+  "dependsOn": [],
+  "related": [
+    "9f8e7d6c"
+  ]
+}

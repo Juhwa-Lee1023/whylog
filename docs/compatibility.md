@@ -1,0 +1,80 @@
+# Compatibility
+
+whylog is Lore-compatible, but it tries to stay close to normal Git workflows.
+
+## Conventional Commits
+
+whylog does not replace the subject line.
+Use a normal subject such as:
+
+```text
+feat(cache): avoid stale tenant config reuse
+```
+
+The structured context lives below the body in trailers.
+
+## Foreign Git Footers
+
+whylog accepts these footer keys in the trailer block:
+
+- `Signed-off-by`
+- `Co-authored-by`
+- `Reviewed-by`
+- `Acked-by`
+- `BREAKING CHANGE`
+
+They can appear alongside whylog trailers in the same commit message.
+
+## DCO And Co-Authors
+
+Normal strict whylog validation still expects the whylog trailer set for a structured commit.
+However:
+
+- DCO and co-author footers are not treated as unknown trailers
+- authorship footers do not trigger the default PII warning
+- authorship footers are still scanned for secrets and other suspicious token-like content
+- staged rollout mode can skip commits that only contain those foreign footers
+
+## Merge And Autosquash Policies
+
+whylog treats these commit kinds specially:
+
+- merge commits
+- revert commits
+- reference-format revert commits that keep the canonical `This reverts commit ...` body line
+- `fixup!` commits
+- `squash!` commits
+- GitHub-style squash-merge summary commits
+
+Policy:
+
+- if they do not contain whylog trailers, they are allowed through validation
+- if they do contain whylog trailers, those trailers are validated normally
+- the commit-msg hook also checks Git state files such as `MERGE_HEAD` and `REVERT_HEAD`, so custom merge/revert summaries are not blocked when Git is actively performing those workflows
+
+This keeps standard Git automation from being blocked while still enforcing whylog when a commit claims to carry whylog context.
+
+## Staged Rollout For Existing Repositories
+
+Use staged validation first:
+
+```bash
+whylog validate --range main..HEAD --skip-unstructured --strict
+```
+
+`--skip-unstructured` skips commits that do not contain whylog trailers.
+It does not skip malformed whylog commits.
+
+Practical rollout:
+
+1. Start with `--skip-unstructured` on PR validation.
+2. Require `whylog commit -i` or `whylog commit --from-json` for new work.
+3. Remove `--skip-unstructured` once new commits are consistently structured.
+
+## Lore-id Across History Rewrites
+
+- amend, rebase, cherry-pick with the same decision: keep the `Lore-id`
+- squash or meaningful rewrite: mint a new `Lore-id`
+- replacement decision: link with `Supersedes`
+- dependency: link with `Depends-on`
+- loose adjacency: link with `Related`

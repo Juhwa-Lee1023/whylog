@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { renderCommitMsgHook, renderCompositeAction, renderWorkflowSample } from "../../src/templates/index.js";
+import {
+  renderActionReadme,
+  renderCommitMsgHook,
+  renderCompositeAction,
+  renderWorkflowSample,
+} from "../../src/templates/index.js";
 
 test("workflow sample delegates validation to the local action without requiring npm install steps", () => {
   const workflow = renderWorkflowSample({ installSpec: "git+https://example.com/acme/whylog.git#main" });
@@ -16,8 +21,15 @@ test("composite action prefers local install and tracked dist before isolated pa
   const action = renderCompositeAction({ installSpec: "git+https://example.com/acme/whylog.git#main" });
   assert.ok(action.includes("./node_modules/.bin/whylog"));
   assert.ok(action.includes("node ./dist/bin/whylog.js"));
+  assert.ok(action.includes("trusted-bot-authors:"));
+  assert.ok(action.includes("PR_AUTHOR_LOGIN"));
   assert.ok(action.includes("PR_TITLE"));
   assert.ok(action.includes("PR_BODY"));
+  assert.ok(action.includes("validate_non_trusted_commits_in_range"));
+  assert.ok(action.includes("Skipping whylog PR title/body validation for trusted automation author"));
+  assert.ok(action.includes("dependabot[bot]"));
+  assert.ok(action.includes("app/dependabot"));
+  assert.ok(action.includes("renovate[bot]"));
   assert.ok(action.includes("--message-file \"$pr_message_file\" --strict"));
   assert.ok(action.includes("--range \"$PR_BASE_SHA..$PR_HEAD_SHA\" --strict"));
   assert.ok(action.includes("--range \"$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA\" --strict"));
@@ -35,4 +47,12 @@ test("hook template prefers local install and only uses fallback after probing i
   assert.ok(hook.includes("if [ -x \"./node_modules/.bin/whylog\" ]; then"));
   assert.ok(hook.includes("if '/tmp/whylog-node' '/tmp/whylog.js' help >/dev/null 2>&1; then"));
   assert.ok(hook.includes("npx --yes --package='git+https://example.com/acme/whylog.git#main' whylog __hook commit-msg"));
+});
+
+test("action readme documents the trusted automation bot carve-out", () => {
+  const readme = renderActionReadme();
+  assert.ok(readme.includes("dependabot[bot]"));
+  assert.ok(readme.includes("app/dependabot"));
+  assert.ok(readme.includes("renovate[bot]"));
+  assert.ok(readme.includes("trusted-bot-authors"));
 });

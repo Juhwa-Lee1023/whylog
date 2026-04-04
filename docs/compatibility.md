@@ -71,6 +71,36 @@ Practical rollout:
 2. Require `whylog commit -i` or `whylog commit --from-json` for new work.
 3. Remove `--skip-unstructured` once new commits are consistently structured.
 
+## Trusted Automation Bots
+
+The generated `validate-whylog` GitHub Action defaults to a trusted automation carve-out for:
+
+- `dependabot[bot]`
+- `app/dependabot`
+- `renovate[bot]`
+
+Policy:
+
+- human-authored commits and PR metadata stay on strict whylog validation
+- bot-authored commits are skipped from strict whylog message validation
+- bot-authored PR title and body checks are skipped
+- non-bot commits in the same range are still validated
+- repositories should keep normal CI, security checks, and human merge review for bot PRs
+
+If your repository uses a different trusted bot, extend the action input:
+
+```yaml
+- uses: ./.github/actions/validate-whylog
+  with:
+    trusted-bot-authors: |
+      dependabot[bot]
+      app/dependabot
+      renovate[bot]
+      my-custom-bot[bot]
+```
+
+This keeps dependency and automation PRs flowing without forcing every bot to synthesize whylog trailers or PR bodies.
+
 ## Lore-id Across History Rewrites
 
 - amend, rebase, cherry-pick with the same decision: keep the `Lore-id`

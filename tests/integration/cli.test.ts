@@ -309,11 +309,15 @@ test("whylog init reuses an existing whylog dependency spec in generated scaffol
     const hook = await readFile(path.join(dir, ".git", "hooks", "commit-msg"), "utf8");
     const workflow = await readFile(path.join(dir, ".github", "workflows", "validate-whylog.yml"), "utf8");
     const action = await readFile(path.join(dir, ".github", "actions", "validate-whylog", "action.yml"), "utf8");
+    const actionReadme = await readFile(path.join(dir, ".github", "actions", "validate-whylog", "README.md"), "utf8");
 
     assert.ok(hook.includes("github:Juhwa-Lee1023/whylog#release-candidate"));
     assert.ok(workflow.includes("./.github/actions/validate-whylog"));
     assert.ok(action.includes("github:Juhwa-Lee1023/whylog#release-candidate"));
     assert.ok(action.includes("PR_TITLE"));
+    assert.ok(action.includes("trusted-bot-authors"));
+    assert.ok(action.includes("dependabot[bot]"));
+    assert.ok(actionReadme.includes("trusted-bot-authors"));
   });
 });
 

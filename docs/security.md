@@ -57,3 +57,17 @@ Practical strategy:
 - use tags during early experimentation only if your team accepts the risk
 - switch to full SHAs for stable workflows
 - document the pinned revision in the workflow file or nearby README
+
+## Recommended GitHub Automation
+
+For public GitHub repositories, the practical baseline is:
+
+- Dependabot version updates for `npm` and `github-actions`
+- Dependabot alerts for vulnerable dependencies
+- CodeQL scanning for JavaScript, TypeScript, and GitHub Actions
+
+That setup complements whylog's trusted bot carve-out:
+
+- automation PRs can bypass whylog-formatted bot metadata
+- human-authored commits and PR messages still stay on strict whylog validation
+- CI, code scanning, and security alerts continue to gate risky changes

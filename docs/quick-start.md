@@ -152,6 +152,14 @@ That lets you roll out whylog gradually before you require every historical comm
 
 For trusted automation bot PRs, keep the whylog carve-out in the action and rely on your normal test and review gates instead of forcing bot-generated PR metadata into whylog format.
 
+For public GitHub repositories, pair that carve-out with:
+
+- Dependabot version updates for `npm` and `github-actions`
+- Dependabot alerts so advisories surface in the repository security view
+- CodeQL scanning for JavaScript, TypeScript, and GitHub Actions
+
+That combination keeps bot PR volume manageable while preserving a real security baseline around dependency and workflow drift.
+
 ## 5. Read context
 
 ```bash

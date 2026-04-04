@@ -6,6 +6,8 @@ import { test } from "node:test";
 test("github workflows enforce strict whylog policy for humans and carve out trusted automation bots", async () => {
   const repoRoot = process.cwd();
   const ciWorkflow = await readFile(path.join(repoRoot, ".github/workflows/ci.yml"), "utf8");
+  const codeqlWorkflow = await readFile(path.join(repoRoot, ".github/workflows/codeql.yml"), "utf8");
+  const dependabotConfig = await readFile(path.join(repoRoot, ".github/dependabot.yml"), "utf8");
   const validationWorkflow = await readFile(path.join(repoRoot, ".github/workflows/validate-whylog.yml"), "utf8");
   const action = await readFile(path.join(repoRoot, ".github/actions/validate-whylog/action.yml"), "utf8");
   const prTemplate = await readFile(path.join(repoRoot, ".github/pull_request_template.md"), "utf8");
@@ -34,6 +36,19 @@ test("github workflows enforce strict whylog policy for humans and carve out tru
   assert.match(action, /--range "\$PR_BASE_SHA\.\.\$PR_HEAD_SHA" --strict/);
   assert.match(action, /--range "\$PUSH_BEFORE_SHA\.\.\$PUSH_AFTER_SHA" --strict/);
   assert.doesNotMatch(action, /--skip-unstructured/);
+
+  assert.match(codeqlWorkflow, /github\/codeql-action\/init@v4/);
+  assert.match(codeqlWorkflow, /github\/codeql-action\/analyze@v4/);
+  assert.match(codeqlWorkflow, /javascript-typescript/);
+  assert.match(codeqlWorkflow, /actions/);
+  assert.match(codeqlWorkflow, /security-events: write/);
+  assert.match(codeqlWorkflow, /cron:/);
+
+  assert.match(dependabotConfig, /package-ecosystem: "npm"/);
+  assert.match(dependabotConfig, /package-ecosystem: "github-actions"/);
+  assert.match(dependabotConfig, /npm-minor-patch/);
+  assert.match(dependabotConfig, /npm-security/);
+  assert.match(dependabotConfig, /github-actions:/);
 
   for (const requiredLine of [
     "Lore-id:",

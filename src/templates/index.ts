@@ -152,7 +152,7 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - name: Enforce whylog commit and PR message policy
+      - name: Enforce whylog commit policy
         uses: ./.github/actions/validate-whylog
 `;
 }
@@ -160,15 +160,19 @@ jobs:
 export function renderCompositeAction(options: { installSpec?: string } = {}): string {
   const installSpec = options.installSpec ? `'${options.installSpec}'` : "'whylog'";
   return `name: validate-whylog
-description: Validate commit context and PR descriptions with a local or on-demand whylog CLI
+description: Validate commit context in CI with a local or on-demand whylog CLI
 
 inputs:
   target:
-    description: Optional custom validation target flags. When omitted, the action validates PR commit ranges plus PR title/body on pull requests, or the pushed range on push events.
+    description: Optional custom validation target flags. When omitted, the action validates PR commit ranges on pull requests, or the pushed range on push events.
     required: false
     default: ""
+  validate-pr-metadata:
+    description: Whether to validate the pull request title and body as a whylog-style message. Disabled by default so repositories can keep standard OSS pull request templates.
+    required: false
+    default: "false"
   trusted-bot-authors:
-    description: Optional newline or comma-separated GitHub logins that should skip strict whylog validation for trusted automation. PR metadata matching uses the PR author login, and commit matching resolves each commit's GitHub author or committer login through the GitHub API.
+    description: Optional newline or comma-separated GitHub logins that should skip strict whylog validation for trusted automation. Commit matching resolves each commit's GitHub author or committer login through the GitHub API. If validate-pr-metadata is enabled, the PR author login uses the same allowlist.
     required: false
     default: |
       dependabot[bot]
@@ -191,6 +195,7 @@ runs:
         PR_BODY: \${{ github.event.pull_request.body }}
         PUSH_BEFORE_SHA: \${{ github.event.before }}
         PUSH_AFTER_SHA: \${{ github.sha }}
+        VALIDATE_PR_METADATA: \${{ inputs.validate-pr-metadata }}
         TRUSTED_BOT_AUTHORS: \${{ inputs.trusted-bot-authors }}
       run: |
         set -euo pipefail
@@ -280,6 +285,11 @@ runs:
             run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict
           fi
 
+          if [ "\${VALIDATE_PR_METADATA:-false}" != "true" ]; then
+            echo "Skipping whylog PR title/body validation because validate-pr-metadata is disabled."
+            exit 0
+          fi
+
           if is_trusted_identity "$PR_AUTHOR_LOGIN"; then
             echo "Skipping whylog PR title/body validation for trusted automation author $PR_AUTHOR_LOGIN."
             exit 0
@@ -313,8 +323,15 @@ Runs \`whylog validate\` using a local install when present, the tracked \`dist\
 By default, the action:
 
 - validates every commit in the pull request range with \`--strict\`
-- validates the pull request title and body as a whylog-style message
 - validates the pushed range on push events, or \`HEAD\` if no before-SHA is available
+
+If you also want to validate the pull request title and body as a whylog-style message, opt in explicitly:
+
+\`\`\`yaml
+- uses: ./.github/actions/validate-whylog
+  with:
+    validate-pr-metadata: "true"
+\`\`\`
 
 Trusted automation bots are treated differently:
 
@@ -322,7 +339,7 @@ Trusted automation bots are treated differently:
 - the allowlist is matched against GitHub logins, not git author names
 - bot-authored commits are skipped from strict whylog message validation only when the GitHub API resolves the commit author or committer login into that allowlist
 - non-bot commits in the same range are still validated
-- bot-authored PR title and body checks are skipped, so CI and human review remain the main gate
+- bot-authored PR title and body checks are also skipped when \`validate-pr-metadata\` is enabled, so CI and human review remain the main gate
 
 Set the optional \`target\` input only when you want to override that event-aware default behavior.
 
@@ -331,6 +348,7 @@ You can extend or replace the default bot list with \`trusted-bot-authors\`:
 \`\`\`yaml
 - uses: ./.github/actions/validate-whylog
   with:
+    validate-pr-metadata: "true"
     trusted-bot-authors: |
       dependabot[bot]
       app/dependabot

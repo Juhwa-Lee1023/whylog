@@ -21,6 +21,7 @@ test("composite action prefers local install and tracked dist before isolated pa
   const action = renderCompositeAction({ installSpec: "git+https://example.com/acme/whylog.git#main" });
   assert.ok(action.includes("./node_modules/.bin/whylog"));
   assert.ok(action.includes("node ./dist/bin/whylog.js"));
+  assert.ok(action.includes("validate-pr-metadata:"));
   assert.ok(action.includes("trusted-bot-authors:"));
   assert.ok(action.includes("GITHUB_API_URL"));
   assert.ok(action.includes("GITHUB_REPOSITORY"));
@@ -28,9 +29,11 @@ test("composite action prefers local install and tracked dist before isolated pa
   assert.ok(action.includes("PR_AUTHOR_LOGIN"));
   assert.ok(action.includes("PR_TITLE"));
   assert.ok(action.includes("PR_BODY"));
+  assert.ok(action.includes("VALIDATE_PR_METADATA"));
   assert.ok(action.includes("read_commit_github_login"));
   assert.ok(action.includes("collect_trusted_revs_in_range"));
   assert.ok(action.includes("--skip-revs-file \"$trusted_revs_file\""));
+  assert.ok(action.includes("Skipping whylog PR title/body validation because validate-pr-metadata is disabled"));
   assert.ok(action.includes("Skipping whylog PR title/body validation for trusted automation author"));
   assert.ok(action.includes("dependabot[bot]"));
   assert.ok(action.includes("app/dependabot"));
@@ -60,6 +63,7 @@ test("action readme documents the trusted automation bot carve-out", () => {
   assert.ok(readme.includes("dependabot[bot]"));
   assert.ok(readme.includes("app/dependabot"));
   assert.ok(readme.includes("renovate[bot]"));
+  assert.ok(readme.includes("validate-pr-metadata"));
   assert.ok(readme.includes("trusted-bot-authors"));
   assert.ok(readme.includes("GitHub logins"));
 });

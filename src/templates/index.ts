@@ -140,6 +140,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 jobs:
   validate:
@@ -221,10 +222,12 @@ runs:
         skipped_revs_file="$(mktemp)"
         commit_identity_cache_dir="$(mktemp -d)"
         commit_pr_cache_dir="$(mktemp -d)"
+        pr_lookup_warning_file="$(mktemp)"
         pr_message_file=""
         cleanup() {
           rm -f "$trusted_authors_file"
           rm -f "$skipped_revs_file"
+          rm -f "$pr_lookup_warning_file"
           rm -rf "$commit_identity_cache_dir"
           rm -rf "$commit_pr_cache_dir"
           if [ -n "$pr_message_file" ]; then
@@ -260,14 +263,26 @@ runs:
           is_trusted_identity "$github_login"
         }
 
+        warn_pr_lookup_unavailable() {
+          if [ -s "$pr_lookup_warning_file" ]; then
+            return
+          fi
+          printf 'warned\n' > "$pr_lookup_warning_file"
+          echo "::warning::Unable to query commit-associated pull requests with the current token. Grant pull-requests: read to enable merge-aware push validation; continuing with strict validation for those commits."
+        }
+
         read_commit_associated_pulls() {
           local rev="$1"
           local cache_file="$commit_pr_cache_dir/$rev.json"
           if [ ! -f "$cache_file" ]; then
-            curl --silent --show-error --fail \
+            if ! curl --silent --show-error --fail \
               -H "Authorization: Bearer $GITHUB_TOKEN" \
               -H "Accept: application/vnd.github+json" \
-              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$rev/pulls" > "$cache_file"
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$rev/pulls" > "$cache_file"; then
+              rm -f "$cache_file"
+              warn_pr_lookup_unavailable
+              return 1
+            fi
           fi
           cat "$cache_file"
         }
@@ -275,7 +290,9 @@ runs:
         read_commit_merged_pr_number() {
           local rev="$1"
           local cache_file="$commit_pr_cache_dir/$rev.json"
-          read_commit_associated_pulls "$rev" >/dev/null
+          if ! read_commit_associated_pulls "$rev" >/dev/null; then
+            return 0
+          fi
           node -e 'const fs = require("node:fs"); const pulls = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const merged = pulls.find((pull) => pull && pull.merged_at); process.stdout.write(merged ? String(merged.number) : "");' "$cache_file"
         }
 
@@ -364,6 +381,8 @@ By default, the action:
 - validates every commit in the pull request range with \`--strict\`
 - validates the pushed range on push events, but skips commits already covered by a merged pull request so merge-commit and squash-merge strategies do not fail after PR checks already passed
 - falls back to validating \`HEAD\` only when no push before-SHA is available
+
+To enable merge-aware push validation, give workflows that use this action \`pull-requests: read\` in addition to \`contents: read\`. If that permission is unavailable, the action falls back to strict validation for those commits instead of failing the workflow.
 
 If you also want to validate the pull request title and body as a whylog-style message, opt in explicitly:
 

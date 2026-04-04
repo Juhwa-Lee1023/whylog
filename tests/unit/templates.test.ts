@@ -11,6 +11,7 @@ import {
 test("workflow sample delegates validation to the local action without requiring npm install steps", () => {
   const workflow = renderWorkflowSample({ installSpec: "git+https://example.com/acme/whylog.git#main" });
   assert.ok(workflow.includes("uses: ./.github/actions/validate-whylog"));
+  assert.ok(workflow.includes("pull-requests: read"));
   assert.equal(workflow.includes("npm ci"), false);
   assert.equal(workflow.includes("npm run build"), false);
   assert.equal(workflow.includes("--skip-unstructured"), false);
@@ -34,6 +35,8 @@ test("composite action prefers local install and tracked dist before isolated pa
   assert.ok(action.includes("read_commit_associated_pulls"));
   assert.ok(action.includes("read_commit_merged_pr_number"));
   assert.ok(action.includes("collect_skipped_revs_in_range"));
+  assert.ok(action.includes("warn_pr_lookup_unavailable"));
+  assert.ok(action.includes("Grant pull-requests: read to enable merge-aware push validation"));
   assert.ok(action.includes("--skip-revs-file \"$skipped_revs_file\""));
   assert.ok(action.includes("Skipping whylog PR title/body validation because validate-pr-metadata is disabled"));
   assert.ok(action.includes("Skipping whylog PR title/body validation for trusted automation author"));
@@ -70,4 +73,5 @@ test("action readme documents the trusted automation bot carve-out", () => {
   assert.ok(readme.includes("trusted-bot-authors"));
   assert.ok(readme.includes("GitHub logins"));
   assert.ok(readme.includes("merged pull request"));
+  assert.ok(readme.includes("pull-requests: read"));
 });

@@ -313,18 +313,21 @@ test("whylog init reuses an existing whylog dependency spec in generated scaffol
 
     assert.ok(hook.includes("github:Juhwa-Lee1023/whylog#release-candidate"));
     assert.ok(workflow.includes("./.github/actions/validate-whylog"));
+    assert.ok(workflow.includes("pull-requests: read"));
     assert.ok(action.includes("github:Juhwa-Lee1023/whylog#release-candidate"));
     assert.ok(action.includes("validate-pr-metadata"));
     assert.ok(action.includes("PR_TITLE"));
     assert.ok(action.includes("trusted-bot-authors"));
     assert.ok(action.includes("GITHUB_API_URL"));
     assert.ok(action.includes("read_commit_associated_pulls"));
+    assert.ok(action.includes("warn_pr_lookup_unavailable"));
     assert.ok(action.includes("--skip-revs-file \"$skipped_revs_file\""));
     assert.ok(action.includes("dependabot[bot]"));
     assert.ok(actionReadme.includes("validate-pr-metadata"));
     assert.ok(actionReadme.includes("trusted-bot-authors"));
     assert.ok(actionReadme.includes("merged pull request"));
     assert.ok(actionReadme.includes("GitHub logins"));
+    assert.ok(actionReadme.includes("pull-requests: read"));
   });
 });
 

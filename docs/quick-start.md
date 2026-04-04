@@ -99,6 +99,8 @@ That means:
 
 By default, the generated action validates commit history, not PR prose. That keeps standard OSS pull request templates intact for adopter repositories.
 
+For merge-aware push validation after PRs land, keep `pull-requests: read` alongside `contents: read` on workflows that call the generated action. If that permission is unavailable, the action falls back to strict validation for those commits instead of hard-failing on the API lookup.
+
 If your repository uses additional trusted bots, extend the generated action:
 
 ```yaml

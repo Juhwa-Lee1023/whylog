@@ -14,6 +14,8 @@ On pull requests, the default behavior validates:
 
 On push events, the default behavior validates the pushed commit range with `--strict`, but skips commits already covered by a merged pull request so merge-commit and squash-merge strategies do not fail after PR checks already passed.
 
+To enable that merge-aware push validation, give workflows that use this action `pull-requests: read` in addition to `contents: read`. If that permission is unavailable, the action falls back to strict validation for those commits instead of failing the workflow.
+
 If you also want to validate the PR title and body as a whylog-style message, opt in explicitly:
 
 ```yaml

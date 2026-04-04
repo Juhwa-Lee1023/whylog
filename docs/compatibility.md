@@ -88,6 +88,8 @@ Policy:
 - non-bot commits in the same range are still validated
 - repositories should keep normal CI, security checks, and human merge review for bot PRs
 
+For that merge-aware push behavior, workflows that use the generated action should grant `pull-requests: read` alongside `contents: read`. If the permission is unavailable, the action falls back to strict validation for those commits instead of failing on the GitHub API lookup.
+
 If your repository uses a different trusted bot, extend the action input:
 
 ```yaml

@@ -28,7 +28,16 @@ runs:
             ./node_modules/.bin/whylog "$@"
             return
           fi
-          npx --yes --package='whylog' whylog "$@"
+          if [ -f ./dist/bin/whylog.js ]; then
+            node ./dist/bin/whylog.js "$@"
+            return
+          fi
+          temp_dir="$(mktemp -d)"
+          (
+            trap 'rm -rf "$temp_dir"' EXIT
+            cd "$temp_dir"
+            npm exec --yes --package='whylog' -- whylog "$@"
+          )
         }
 
         if [ -n "${{ inputs.target }}" ]; then

@@ -1,6 +1,6 @@
 # validate-whylog
 
-Composite action that runs `whylog validate` from a local project install when present, or falls back to an on-demand package fetch.
+Composite action that runs `whylog validate` from a local project install when present, the tracked `dist` build when available, or an isolated on-demand package fetch as a last resort.
 
 ## Usage
 

@@ -15,6 +15,9 @@ test("github workflows enforce strict whylog commit and PR message policy", asyn
 
   assert.match(action, /PR_TITLE/);
   assert.match(action, /PR_BODY/);
+  assert.match(action, /node \.\/dist\/bin\/whylog\.js/);
+  assert.match(action, /temp_dir="\$\(mktemp -d\)"/);
+  assert.match(action, /npm exec --yes --package='whylog' -- whylog/);
   assert.match(action, /--message-file "\$pr_message_file" --strict/);
   assert.match(action, /--range "\$PR_BASE_SHA\.\.\$PR_HEAD_SHA" --strict/);
   assert.match(action, /--range "\$PUSH_BEFORE_SHA\.\.\$PUSH_AFTER_SHA" --strict/);

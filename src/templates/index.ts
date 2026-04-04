@@ -188,7 +188,16 @@ runs:
             ./node_modules/.bin/whylog "$@"
             return
           fi
-          npx --yes --package=${installSpec} whylog "$@"
+          if [ -f ./dist/bin/whylog.js ]; then
+            node ./dist/bin/whylog.js "$@"
+            return
+          fi
+          temp_dir="$(mktemp -d)"
+          (
+            trap 'rm -rf "$temp_dir"' EXIT
+            cd "$temp_dir"
+            npm exec --yes --package=${installSpec} -- whylog "$@"
+          )
         }
 
         if [ -n "\${{ inputs.target }}" ]; then
@@ -217,7 +226,7 @@ runs:
 export function renderActionReadme(): string {
   return `# validate-whylog
 
-Runs \`whylog validate\` using a local project install when present, or falls back to an on-demand package fetch.
+Runs \`whylog validate\` using a local install when present, the tracked \`dist\` build when available, or an isolated on-demand package fetch as a last resort.
 
 By default, the action:
 

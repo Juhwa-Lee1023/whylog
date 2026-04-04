@@ -4,10 +4,13 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-- Prepared the repository for the first public open-source CLI release of `whylog`.
-- Added contributor-facing release hygiene commands, issue templates, PR template, release docs, and tag validation workflow.
-- Added trusted automation bot carve-outs to the reusable `validate-whylog` action and documented the recommended bot policy for adopter repositories.
-- Added grouped Dependabot automation for `npm` and GitHub Actions, enabled Dependabot alerts, and added a CodeQL workflow for repository security scanning.
+- No unreleased changes yet.
+
+## [0.5.0] - OSS adopter release
+
+- switched the default pull request template to a conventional OSS format
+- made PR title/body whylog validation opt-in through `validate-pr-metadata`
+- kept strict whylog validation focused on commit history by default for adopter repositories
 
 ## [0.4.0] - Planned minor release
 

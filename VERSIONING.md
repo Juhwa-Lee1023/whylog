@@ -14,7 +14,7 @@ Examples:
 
 - `v0.1.0`
 - `v0.1.1`
-- `v0.4.0`
+- `v0.5.0`
 
 ## Pre-1.0 policy
 
@@ -29,7 +29,7 @@ Before `1.0.0`, the project is still stabilizing.
 The current release target is:
 
 ```text
-v0.4.0
+v0.5.0
 ```
 
 Do not create or push release tags automatically from scripts in this repository.

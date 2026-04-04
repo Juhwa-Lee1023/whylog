@@ -48,19 +48,22 @@ test("package scripts expose contributor-facing release checks", async () => {
 
 test("release documents describe the intended first public release flow", async () => {
   const repoRoot = process.cwd();
+  const pkg = JSON.parse(await readFile(path.join(repoRoot, "package.json"), "utf8")) as { version: string };
   const versioning = await readFile(path.join(repoRoot, "VERSIONING.md"), "utf8");
   const changelog = await readFile(path.join(repoRoot, "CHANGELOG.md"), "utf8");
   const releasing = await readFile(path.join(repoRoot, "RELEASING.md"), "utf8");
   const readme = await readFile(path.join(repoRoot, "README.md"), "utf8");
   const ci = await readFile(path.join(repoRoot, ".github/workflows/ci.yml"), "utf8");
   const releaseWorkflow = await readFile(path.join(repoRoot, ".github/workflows/release-check.yml"), "utf8");
+  const versionTagPattern = new RegExp(`v${pkg.version.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}`);
+  const changelogVersionPattern = new RegExp(`## \\[${pkg.version.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&")}\\]`);
 
   assert.match(versioning, /Semantic Versioning/i);
   assert.match(versioning, /vX\.Y\.Z/);
-  assert.match(versioning, /v0\.4\.0/);
+  assert.match(versioning, versionTagPattern);
 
   assert.match(changelog, /## \[Unreleased\]/);
-  assert.match(changelog, /## \[0\.4\.0\]/);
+  assert.match(changelog, changelogVersionPattern);
 
   for (const command of ["npm ci", "npm run build", "npm test", "npm run pr:check", "npm pack --dry-run"]) {
     assert.match(releasing, new RegExp(command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

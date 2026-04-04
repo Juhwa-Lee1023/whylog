@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { test } from "node:test";
 
-test("github workflows enforce strict whylog policy for humans and carve out trusted automation bots", async () => {
+test("github workflows enforce strict whylog commit policy for humans and carve out trusted automation bots", async () => {
   const repoRoot = process.cwd();
   const ciWorkflow = await readFile(path.join(repoRoot, ".github/workflows/ci.yml"), "utf8");
   const codeqlWorkflow = await readFile(path.join(repoRoot, ".github/workflows/codeql.yml"), "utf8");
@@ -15,9 +15,12 @@ test("github workflows enforce strict whylog policy for humans and carve out tru
   assert.match(ciWorkflow, /uses:\s+\.\/\.github\/actions\/validate-whylog/);
   assert.match(validationWorkflow, /uses:\s+\.\/\.github\/actions\/validate-whylog/);
 
+  assert.match(action, /validate-pr-metadata:/);
+  assert.match(action, /default:\s+"false"/);
   assert.match(action, /PR_TITLE/);
   assert.match(action, /PR_BODY/);
   assert.match(action, /PR_AUTHOR_LOGIN/);
+  assert.match(action, /VALIDATE_PR_METADATA/);
   assert.match(action, /GITHUB_API_URL/);
   assert.match(action, /GITHUB_REPOSITORY/);
   assert.match(action, /GITHUB_TOKEN/);
@@ -28,6 +31,7 @@ test("github workflows enforce strict whylog policy for humans and carve out tru
   assert.match(action, /read_commit_github_login/);
   assert.match(action, /collect_trusted_revs_in_range/);
   assert.match(action, /--skip-revs-file "\$trusted_revs_file"/);
+  assert.match(action, /Skipping whylog PR title\/body validation because validate-pr-metadata is disabled/);
   assert.match(action, /Skipping whylog PR title\/body validation for trusted automation author/);
   assert.match(action, /dependabot\[bot\]/);
   assert.match(action, /app\/dependabot/);
@@ -52,15 +56,11 @@ test("github workflows enforce strict whylog policy for humans and carve out tru
   assert.match(dependabotConfig, /github-actions:/);
 
   for (const requiredLine of [
-    "Lore-id:",
-    "Constraint:",
-    "Rejected:",
-    "Directive:",
-    "Tested:",
-    "Not-tested:",
-    "Confidence: medium",
-    "Scope-risk: medium",
-    "Reversibility: clean",
+    "## Summary",
+    "## Testing",
+    "## Linked issues",
+    "## Checklist",
+    "Closes #",
   ]) {
     assert.match(prTemplate, new RegExp(requiredLine.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
   }

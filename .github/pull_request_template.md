@@ -1,17 +1,20 @@
-## Why this change exists
+## Summary
 
-Lore-id:
+Briefly describe what changed and why.
 
-Constraint:
+## Testing
 
-Rejected:
+- [ ] Not run
+- [ ] Local tests
+- [ ] CI only
+- [ ] Other:
 
-Directive:
+## Linked issues
 
-Tested:
+Closes #
 
-Not-tested:
+## Checklist
 
-Confidence: medium
-Scope-risk: medium
-Reversibility: clean
+- [ ] I ran relevant checks or explained why I did not
+- [ ] I updated docs and tests where needed
+- [ ] I reviewed any security, privacy, or release impact

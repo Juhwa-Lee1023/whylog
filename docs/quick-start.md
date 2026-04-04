@@ -93,9 +93,10 @@ That means:
 
 - the trusted bot list should contain GitHub logins, not git author names
 - bot-authored commits are skipped from strict whylog message validation only when the action resolves the commit's GitHub author or committer login into that trusted list
-- bot-authored PR title and body checks are skipped
 - non-bot commits in the same pushed or PR range are still validated
 - your normal CI, tests, dependency review, and merge review remain the gate for bot PRs
+
+By default, the generated action validates commit history, not PR prose. That keeps standard OSS pull request templates intact for adopter repositories.
 
 If your repository uses additional trusted bots, extend the generated action:
 
@@ -107,6 +108,14 @@ If your repository uses additional trusted bots, extend the generated action:
       app/dependabot
       renovate[bot]
       my-custom-bot[bot]
+```
+
+If you want to validate PR title and body as a whylog-style message too, opt in explicitly:
+
+```yaml
+- uses: ./.github/actions/validate-whylog
+  with:
+    validate-pr-metadata: "true"
 ```
 
 ## 3. Create a commit

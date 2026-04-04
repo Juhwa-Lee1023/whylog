@@ -41,7 +41,7 @@ test("github workflows enforce strict whylog commit policy for humans and carve 
   assert.match(action, /--range "\$PUSH_BEFORE_SHA\.\.\$PUSH_AFTER_SHA" --strict/);
   assert.doesNotMatch(action, /--skip-unstructured/);
 
-  assert.match(codeqlWorkflow, /actions\/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5/);
+  assert.match(codeqlWorkflow, /actions\/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd/);
   assert.match(codeqlWorkflow, /github\/codeql-action\/init@c10b8064de6f491fea524254123dbe5e09572f13/);
   assert.match(codeqlWorkflow, /github\/codeql-action\/analyze@c10b8064de6f491fea524254123dbe5e09572f13/);
   assert.match(codeqlWorkflow, /javascript-typescript/);

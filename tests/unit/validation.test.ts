@@ -38,6 +38,38 @@ test("accepts a valid whylog message", async () => {
   assert.equal(result.findings.length, 0);
 });
 
+test("allows related lore ids that are declared in the same validated range", async () => {
+  const result = await validateMessage({
+    cwd: process.cwd(),
+    strict: true,
+    knownLoreIds: ["def456abc9"],
+    message: [
+      "fix(validate): keep same-range references self-contained",
+      "",
+      "This should validate when the referenced Lore-id is introduced by another commit in the same checked range.",
+      "",
+      "Lore-id: abc123def4",
+      "Constraint: Must keep strict range validation self-contained",
+      "Rejected: Relax all relation checks in strict mode",
+      "Confidence: medium",
+      "Scope-risk: low",
+      "Reversibility: clean",
+      "Directive: Revisit if range validation starts streaming commits incrementally",
+      "Tested: Unit tests",
+      "Related: def456abc9",
+      "",
+    ].join("\n"),
+    index: {
+      byId: new Map(),
+      records: [],
+      relationEdges: [],
+    },
+  });
+
+  assert.equal(result.ok, true);
+  assert.equal(result.findings.some((finding) => finding.code === "relation.missing-reference"), false);
+});
+
 test("flags protocol and security problems", async () => {
   const record = makeDecisionRecord({ loreId: "deadbeef01" });
   const result = await validateMessage({
@@ -111,6 +143,32 @@ test("does not require git history when the message has no relation trailers", a
         "Scope-risk: low",
         "Reversibility: clean",
         "Tested: Unit tests",
+        "",
+      ].join("\n"),
+    });
+
+    assert.equal(result.ok, true);
+  });
+});
+
+test("does not require git history when relation trailers are satisfied by known lore ids", async () => {
+  await withTempDir("whylog-validation-known-refs", async (dir) => {
+    const result = await validateMessage({
+      cwd: dir,
+      strict: true,
+      knownLoreIds: ["def456abc9"],
+      message: [
+        "fix(validate): keep range validation self-contained",
+        "",
+        "This should validate without opening repository history when the reference is already known from the same batch.",
+        "",
+        "Lore-id: abc123def4",
+        "Constraint: Must keep strict validation self-contained",
+        "Confidence: medium",
+        "Scope-risk: low",
+        "Reversibility: clean",
+        "Tested: Unit tests",
+        "Related: def456abc9",
         "",
       ].join("\n"),
     });

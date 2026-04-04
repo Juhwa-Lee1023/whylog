@@ -2,8 +2,9 @@ import { readFile } from "node:fs/promises";
 
 import { flagBoolean, flagString, parseArgs } from "../core/argv.js";
 import { printJson } from "../core/json.js";
-import { buildDecisionIndex, listCommitHashes } from "../git/history.js";
+import { buildDecisionIndex, listCommitHashes, readCommitMessages } from "../git/history.js";
 import { formatFindings } from "../output/format.js";
+import { parseTrailers } from "../protocol/message.js";
 import { validateCommit, validateMessage, validateMessageFile } from "../validation/validate.js";
 
 export async function runValidateCommand(cwd: string, argv: string[]): Promise<void> {
@@ -45,6 +46,17 @@ export async function runValidateCommand(cwd: string, argv: string[]): Promise<v
 
   if (range) {
     const hashes = await listCommitHashes(cwd, { range });
+    const messagesByHash = await readCommitMessages(cwd, hashes);
+    const knownLoreIds = new Set(
+      (
+        await Promise.all(
+          hashes.map(async (hash) => {
+            const trailers = await parseTrailers(messagesByHash.get(hash) ?? "", { cwd });
+            return trailers.loreId ? [trailers.loreId] : [];
+          }),
+        )
+      ).flat(),
+    );
     let sharedIndex: Awaited<ReturnType<typeof buildDecisionIndex>> | undefined;
     const indexLoader = async () => {
       sharedIndex ??= await buildDecisionIndex(cwd);
@@ -54,9 +66,11 @@ export async function runValidateCommand(cwd: string, argv: string[]): Promise<v
     let ok = true;
     for (const hash of hashes) {
       const result = await validateCommit(cwd, hash, strict, {
+        message: messagesByHash.get(hash),
         skipUnstructured,
         index: sharedIndex,
         indexLoader,
+        knownLoreIds,
       });
       commits.push({ hash, ...result });
       ok = ok && result.ok;

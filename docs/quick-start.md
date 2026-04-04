@@ -93,10 +93,13 @@ That means:
 
 - the trusted bot list should contain GitHub logins, not git author names
 - bot-authored commits are skipped from strict whylog message validation only when the action resolves the commit's GitHub author or committer login into that trusted list
+- on push events, commits already associated with a merged pull request are also skipped so repositories can use merge commits or squash merges without re-breaking CI after PR checks passed
 - non-bot commits in the same pushed or PR range are still validated
 - your normal CI, tests, dependency review, and merge review remain the gate for bot PRs
 
 By default, the generated action validates commit history, not PR prose. That keeps standard OSS pull request templates intact for adopter repositories.
+
+For merge-aware push validation after PRs land, keep `pull-requests: read` alongside `contents: read` on workflows that call the generated action. If that permission is unavailable, the action falls back to strict validation for those commits instead of hard-failing on the API lookup.
 
 If your repository uses additional trusted bots, extend the generated action:
 

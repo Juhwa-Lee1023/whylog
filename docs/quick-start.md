@@ -21,14 +21,14 @@ For a consumer repo, pick one install path and keep hooks/CI on that same packag
 Install whylog as a local devDependency first so hooks and CI can use the same package version:
 
 ```bash
-npm install --save-dev github:Juhwa-Lee1023/Lore-compatible#main
+npm install --save-dev github:Juhwa-Lee1023/whylog#main
 npx whylog init
 ```
 
 If you want package-on-demand instead of a devDependency, use:
 
 ```bash
-npx --yes --package github:Juhwa-Lee1023/Lore-compatible#main whylog init --no-package
+npx --yes --package github:Juhwa-Lee1023/whylog#main whylog init --no-package
 ```
 
 If whylog is already installed locally and you only want the scaffold without touching `package.json`, use:

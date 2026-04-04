@@ -1,6 +1,6 @@
 {
   "name": "whylog",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Git-native decision memory for AI coding agents.",
   "license": "MIT",
   "keywords": [
@@ -13,13 +13,13 @@
     "lore-compatible",
     "conventional-commits"
   ],
-  "homepage": "https://github.com/Juhwa-Lee1023/Lore-compatible#readme",
+  "homepage": "https://github.com/Juhwa-Lee1023/whylog#readme",
   "bugs": {
-    "url": "https://github.com/Juhwa-Lee1023/Lore-compatible/issues"
+    "url": "https://github.com/Juhwa-Lee1023/whylog/issues"
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Juhwa-Lee1023/Lore-compatible.git"
+    "url": "git+https://github.com/Juhwa-Lee1023/whylog.git"
   },
   "type": "module",
   "publishConfig": {
@@ -48,6 +48,7 @@
     "ci:verify": "npm run pr:check",
     "pack:check": "node scripts/pack-check.mjs",
     "pack:smoke": "node scripts/pack-smoke.mjs",
+    "prepublishOnly": "npm run pr:check",
     "prepare": "npm run build",
     "test": "tsx --test tests/**/*.test.ts",
     "test:unit": "tsx --test tests/unit/**/*.test.ts",

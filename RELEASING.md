@@ -24,15 +24,15 @@ npm pack
 ## Manual tag creation
 
 The expected release tag format is `vX.Y.Z`.
-The first public release target is `v0.1.0`.
+The current release target is `v0.2.0`.
 
 When you are ready to tag the release:
 
 ```bash
 git status --short
 git pull --ff-only
-git tag -a v0.1.0 -m "whylog v0.1.0"
-git show v0.1.0 --stat
+git tag -a v0.2.0 -m "whylog v0.2.0"
+git show v0.2.0 --stat
 ```
 
 Do not push a tag until the verification steps above are clean.
@@ -42,9 +42,9 @@ Do not push a tag until the verification steps above are clean.
 After `npm pack`, inspect and install the tarball in a temp directory:
 
 ```bash
-tar -xzf whylog-0.1.0.tgz -C /tmp/whylog-pack
+tar -xzf whylog-0.2.0.tgz -C /tmp/whylog-pack
 npm init -y --prefix /tmp/whylog-install
-npm install /absolute/path/to/whylog-0.1.0.tgz --prefix /tmp/whylog-install
+npm install /absolute/path/to/whylog-0.2.0.tgz --prefix /tmp/whylog-install
 /tmp/whylog-install/node_modules/.bin/whylog --help
 ```
 

@@ -1,19 +1,62 @@
 name: validate-whylog
-description: Validate commit context with a local or on-demand whylog CLI
+description: Validate commit context and PR descriptions with a local or on-demand whylog CLI
 
 inputs:
   target:
-    description: Validation target flags for whylog validate
+    description: Optional custom validation target flags. When omitted, the action validates PR commit ranges plus PR title/body on pull requests, or the pushed range on push events.
     required: false
-    default: --rev HEAD --strict --skip-unstructured
+    default: ""
 
 runs:
   using: composite
   steps:
     - name: Run whylog validate
       shell: bash
+      env:
+        EVENT_NAME: ${{ github.event_name }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        PR_TITLE: ${{ github.event.pull_request.title }}
+        PR_BODY: ${{ github.event.pull_request.body }}
+        PUSH_BEFORE_SHA: ${{ github.event.before }}
+        PUSH_AFTER_SHA: ${{ github.sha }}
       run: |
-        if [ -x ./node_modules/.bin/whylog ]; then
-          exec ./node_modules/.bin/whylog validate ${{ inputs.target }}
+        set -euo pipefail
+
+        run_whylog() {
+          if [ -x ./node_modules/.bin/whylog ]; then
+            ./node_modules/.bin/whylog "$@"
+            return
+          fi
+          if [ -f ./dist/bin/whylog.js ]; then
+            node ./dist/bin/whylog.js "$@"
+            return
+          fi
+          temp_dir="$(mktemp -d)"
+          (
+            trap 'rm -rf "$temp_dir"' EXIT
+            cd "$temp_dir"
+            npm exec --yes --package='whylog' -- whylog "$@"
+          )
+        }
+
+        if [ -n "${{ inputs.target }}" ]; then
+          run_whylog validate ${{ inputs.target }}
+          exit 0
         fi
-        exec npx --yes --package='git+https://github.com/Juhwa-Lee1023/Lore-compatible.git#main' whylog validate ${{ inputs.target }}
+
+        if [ "${EVENT_NAME:-}" = "pull_request" ]; then
+          run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict
+          pr_message_file="$(mktemp)"
+          trap 'rm -f "$pr_message_file"' EXIT
+          printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$pr_message_file"
+          run_whylog validate --message-file "$pr_message_file" --strict
+          exit 0
+        fi
+
+        if [ "${EVENT_NAME:-}" = "push" ] && [ -n "${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+          run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict
+          exit 0
+        fi
+
+        run_whylog validate --rev HEAD --strict

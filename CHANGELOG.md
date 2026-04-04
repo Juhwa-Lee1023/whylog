@@ -7,10 +7,10 @@ All notable changes to this project will be documented in this file.
 - Prepared the repository for the first public open-source CLI release of `whylog`.
 - Added contributor-facing release hygiene commands, issue templates, PR template, release docs, and tag validation workflow.
 
-## [0.1.0] - Planned first public release
+## [0.2.0] - Planned minor release
 
-- CLI-first `whylog` package and executable
-- `init`, `commit`, `context`, `constraints`, `rejected`, `directives`, `why`, `search`, `stale`, `trace`, `squash`, `validate`, and `doctor`
-- Lore-compatible structured commit trailers and validation
-- Git-native decision retrieval and line-aware `why` lookup
-- local hooks, CI scaffolding, agent instruction scaffolds, and tarball/install verification
+- enforced strict whylog commit validation for pushed ranges and pull request commit ranges in GitHub Actions
+- enforced whylog-style PR title/body validation through the reusable `validate-whylog` action and PR template
+- added `prepublishOnly` release gating so `npm publish` must pass `pr:check` first
+- hardened `pack:smoke` against nested npm lifecycle dry-run behavior and direct CLI execution issues
+- normalized package lock metadata and updated release docs/templates for the `0.2.0` target

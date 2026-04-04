@@ -6,7 +6,7 @@
 
 In the age of AI coding agents, code is increasingly produced across many short-lived sessions and handoffs. whylog gives those sessions a durable memory layer inside Git, so future humans and agents can recover not just what changed, but why it changed.
 
-whylog is a Lore-compatible, CLI-first toolkit for keeping decision context inside Git.
+whylog is a Git-native, CLI-first toolkit for keeping decision context inside Git.
 
 It stores constraints, rejected alternatives, directives, and test context in structured commit trailers, without requiring a server, database, or hidden index.
 
@@ -109,14 +109,14 @@ npx whylog init
 ### From GitHub
 
 ```bash
-npm install --save-dev github:Juhwa-Lee1023/Lore-compatible#main
+npm install --save-dev github:Juhwa-Lee1023/whylog#main
 npx whylog init
 ```
 
 Or run directly without pinning it as a dependency:
 
 ```bash
-npx --yes --package github:Juhwa-Lee1023/Lore-compatible#main whylog init --no-package
+npx --yes --package github:Juhwa-Lee1023/whylog#main whylog init --no-package
 ```
 
 ### From source

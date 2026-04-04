@@ -124,7 +124,7 @@ test("top-level whylog help entry points print help without requiring repo state
     for (const argv of [["--help"], ["help"]] as const) {
       const result = runWhylog(dir, [...argv]);
       assert.equal(result.status, 0, `${argv.join(" ")} should exit 0`);
-      assert.match(result.stdout, /whylog - Lore-compatible developer experience toolkit/);
+      assert.match(result.stdout, /whylog - Git-native decision memory for AI coding agents/);
       assert.match(result.stdout, /Usage:/);
     }
   });
@@ -257,7 +257,7 @@ test("whylog init adds a whylog devDependency for consumer repos with package.js
       devDependencies?: Record<string, string>;
     };
     assert.ok(manifest.devDependencies?.whylog);
-    assert.ok(manifest.devDependencies.whylog.startsWith("git+https://github.com/Juhwa-Lee1023/Lore-compatible.git#"));
+    assert.ok(manifest.devDependencies.whylog.startsWith("git+https://github.com/Juhwa-Lee1023/whylog.git#"));
   });
 });
 
@@ -294,7 +294,7 @@ test("whylog init reuses an existing whylog dependency spec in generated scaffol
           name: "demo-app",
           version: "1.0.0",
           devDependencies: {
-            whylog: "github:Juhwa-Lee1023/Lore-compatible#release-candidate",
+            whylog: "github:Juhwa-Lee1023/whylog#release-candidate",
           },
         },
         null,
@@ -310,9 +310,10 @@ test("whylog init reuses an existing whylog dependency spec in generated scaffol
     const workflow = await readFile(path.join(dir, ".github", "workflows", "validate-whylog.yml"), "utf8");
     const action = await readFile(path.join(dir, ".github", "actions", "validate-whylog", "action.yml"), "utf8");
 
-    assert.ok(hook.includes("github:Juhwa-Lee1023/Lore-compatible#release-candidate"));
-    assert.ok(workflow.includes("github:Juhwa-Lee1023/Lore-compatible#release-candidate"));
-    assert.ok(action.includes("github:Juhwa-Lee1023/Lore-compatible#release-candidate"));
+    assert.ok(hook.includes("github:Juhwa-Lee1023/whylog#release-candidate"));
+    assert.ok(workflow.includes("./.github/actions/validate-whylog"));
+    assert.ok(action.includes("github:Juhwa-Lee1023/whylog#release-candidate"));
+    assert.ok(action.includes("PR_TITLE"));
   });
 });
 
@@ -1375,7 +1376,7 @@ test("npm tarball installs and exposes the whylog bin", async () => {
     encoding: "utf8",
   });
   assert.equal(result.status, 0, result.stderr || result.stdout);
-  assert.match(result.stdout, /exposes the whylog bin/i);
+  assert.match(result.stdout, /exposes the whylog cli/i);
 });
 
 async function pathExists(filePath: string): Promise<boolean> {

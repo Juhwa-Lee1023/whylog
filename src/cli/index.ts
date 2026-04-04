@@ -53,7 +53,7 @@ export async function runCli(cwd: string, argv: string[]): Promise<void> {
 }
 
 function printHelp(): void {
-  process.stdout.write(`whylog - Lore-compatible developer experience toolkit
+  process.stdout.write(`whylog - Git-native decision memory for AI coding agents
 
 Usage:
   whylog init [--profile minimal|team|ai] [--ai all|agents|claude,copilot,cursor,windsurf] [--no-hooks] [--no-package] [--yes]

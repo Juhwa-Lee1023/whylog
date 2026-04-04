@@ -30,10 +30,5 @@ jobs:
       - name: Build whylog
         run: npm run build
 
-      - name: Validate pull request range
-        if: github.event_name == 'pull_request'
-        run: node dist/bin/whylog.js validate --range "${{ github.event.pull_request.base.sha }}..${{ github.sha }}" --strict --skip-unstructured
-
-      - name: Validate pushed head
-        if: github.event_name == 'push'
-        run: node dist/bin/whylog.js validate --rev HEAD --strict --skip-unstructured
+      - name: Enforce whylog commit and PR message policy
+        uses: ./.github/actions/validate-whylog

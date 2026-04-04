@@ -1,13 +1,17 @@
-## Summary
+## Why this change exists
 
-## Why this change is needed
+Lore-id:
 
-## Screenshots, logs, or examples
+Constraint:
 
-## Tests added or updated
+Rejected:
 
-## Docs updated
+Directive:
 
-## Breaking changes
+Tested:
 
-## Release note summary
+Not-tested:
+
+Confidence: medium
+Scope-risk: medium
+Reversibility: clean

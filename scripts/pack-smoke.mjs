@@ -8,18 +8,19 @@ const tempRoot = mkdtempSync(path.join(tmpdir(), "whylog-pack-smoke-"));
 const staleBrand = ["git", "reason"].join("");
 const staleConfig = `.${staleBrand}`;
 const stalePattern = new RegExp(`${staleBrand}|\\${staleConfig}`, "i");
+const npmEnv = {
+  ...process.env,
+  npm_config_dry_run: "false",
+};
 let tarballPath;
 
-function run(cmd, args, cwd) {
+function run(cmd, args, cwd, env = process.env) {
   return execFileSync(cmd, args, {
     cwd,
+    env,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "pipe"],
   });
-}
-
-function quoteForCmd(value) {
-  return `"${String(value).replace(/"/g, '""')}"`;
 }
 
 function scanForStaleBrand(rootDir, relativeDir = "") {
@@ -55,26 +56,30 @@ function scanForStaleBrand(rootDir, relativeDir = "") {
   }
 }
 
-function runInstalledWhylog(installDir, args) {
-  const shimName = process.platform === "win32" ? "whylog.cmd" : "whylog";
-  const shimPath = path.join(installDir, "node_modules", ".bin", shimName);
-  if (process.platform === "win32") {
-    const command = [quoteForCmd(shimPath), ...args.map(quoteForCmd)].join(" ");
-    return run(process.env.comspec ?? "cmd.exe", ["/d", "/s", "/c", command], installDir);
-  }
-  return run(shimPath, args, installDir);
+function runInstalledWhylog(installDir, packageDir, binPath, args) {
+  const absoluteBinPath = path.join(packageDir, binPath);
+  statSync(absoluteBinPath);
+  return run(process.execPath, [absoluteBinPath, ...args], installDir);
 }
 
 try {
-  const tarballName = run("npm", ["pack", "--silent", "--ignore-scripts"], repoRoot).trim();
-  tarballPath = path.join(repoRoot, tarballName);
+  const packDir = path.join(tempRoot, "pack");
+  mkdirSync(packDir, { recursive: true });
+  const tarballName = run(
+    "npm",
+    ["pack", "--silent", "--ignore-scripts", "--pack-destination", packDir],
+    repoRoot,
+    npmEnv,
+  ).trim();
+  tarballPath = path.join(packDir, tarballName);
   const installDir = path.join(tempRoot, "install");
 
   mkdirSync(installDir, { recursive: true });
-  run("npm", ["init", "-y"], installDir);
-  run("npm", ["install", tarballPath], installDir);
+  run("npm", ["init", "-y"], installDir, npmEnv);
+  run("npm", ["install", tarballPath], installDir, npmEnv);
 
-  const installedPackagePath = path.join(installDir, "node_modules", "whylog", "package.json");
+  const packageDir = path.join(installDir, "node_modules", "whylog");
+  const installedPackagePath = path.join(packageDir, "package.json");
   const installedManifest = JSON.parse(readFileSync(installedPackagePath, "utf8"));
   const binPath =
     typeof installedManifest.bin === "string"
@@ -84,10 +89,10 @@ try {
     throw new Error("Installed tarball is missing the whylog bin declaration.");
   }
 
-  const help = runInstalledWhylog(installDir, ["help"]);
-  const validateHelp = runInstalledWhylog(installDir, ["validate", "--help"]);
+  const help = runInstalledWhylog(installDir, packageDir, binPath, ["help"]);
+  const validateHelp = runInstalledWhylog(installDir, packageDir, binPath, ["validate", "--help"]);
 
-  if (!help.includes("Lore-compatible developer experience toolkit")) {
+  if (!help.includes("Git-native decision memory for AI coding agents")) {
     throw new Error("Installed tarball did not expose the whylog CLI help output.");
   }
   if (!validateHelp.includes("whylog validate")) {
@@ -107,9 +112,9 @@ try {
     }
   }
 
-  scanForStaleBrand(path.join(installDir, "node_modules", "whylog"));
+  scanForStaleBrand(packageDir);
 
-  process.stdout.write("npm tarball installs cleanly and exposes the whylog bin.\n");
+  process.stdout.write("npm tarball installs cleanly and exposes the whylog CLI.\n");
 } finally {
   rmSync(tempRoot, { recursive: true, force: true });
   if (tarballPath) {

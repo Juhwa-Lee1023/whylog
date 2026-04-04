@@ -23,7 +23,7 @@ test("package metadata and docs describe a CLI-first package", async () => {
   assert.equal(pkg.bin?.whylog, "dist/bin/whylog.js");
   assert.equal(Object.keys(pkg.bin ?? {}).length, 1);
   assert.equal(pkg.publishConfig?.access, "public");
-  assert.ok(pkg.homepage?.includes("Lore-compatible"));
+  assert.ok(pkg.homepage?.includes("Juhwa-Lee1023/whylog"));
   assert.ok(pkg.bugs?.url?.includes("/issues"));
   assert.ok(pkg.files?.includes("dist"));
   assert.ok(pkg.files?.includes("README.md"));

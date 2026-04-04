@@ -218,13 +218,15 @@ runs:
         }
 
         trusted_authors_file="$(mktemp)"
-        trusted_revs_file="$(mktemp)"
+        skipped_revs_file="$(mktemp)"
         commit_identity_cache_dir="$(mktemp -d)"
+        commit_pr_cache_dir="$(mktemp -d)"
         pr_message_file=""
         cleanup() {
           rm -f "$trusted_authors_file"
-          rm -f "$trusted_revs_file"
+          rm -f "$skipped_revs_file"
           rm -rf "$commit_identity_cache_dir"
+          rm -rf "$commit_pr_cache_dir"
           if [ -n "$pr_message_file" ]; then
             rm -f "$pr_message_file"
           fi
@@ -258,16 +260,53 @@ runs:
           is_trusted_identity "$github_login"
         }
 
-        collect_trusted_revs_in_range() {
+        read_commit_associated_pulls() {
+          local rev="$1"
+          local cache_file="$commit_pr_cache_dir/$rev.json"
+          if [ ! -f "$cache_file" ]; then
+            curl --silent --show-error --fail \
+              -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$rev/pulls" > "$cache_file"
+          fi
+          cat "$cache_file"
+        }
+
+        read_commit_merged_pr_number() {
+          local rev="$1"
+          local cache_file="$commit_pr_cache_dir/$rev.json"
+          read_commit_associated_pulls "$rev" >/dev/null
+          node -e 'const fs = require("node:fs"); const pulls = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const merged = pulls.find((pull) => pull && pull.merged_at); process.stdout.write(merged ? String(merged.number) : "");' "$cache_file"
+        }
+
+        append_skipped_rev() {
+          local rev="$1"
+          local message="$2"
+          if grep -F -x -- "$rev" "$skipped_revs_file" >/dev/null 2>&1; then
+            return
+          fi
+          printf '%s\n' "$rev" >> "$skipped_revs_file"
+          git show -s --format="$message" "$rev"
+        }
+
+        collect_skipped_revs_in_range() {
           local range="$1"
+          local mode="$2"
           local rev
-          : > "$trusted_revs_file"
+          local merged_pr_number
+          : > "$skipped_revs_file"
 
           while IFS= read -r rev; do
             [ -n "$rev" ] || continue
             if commit_is_trusted "$rev"; then
-              printf '%s\n' "$rev" >> "$trusted_revs_file"
-              git show -s --format='Skipping strict whylog validation for trusted automation commit %h' "$rev"
+              append_skipped_rev "$rev" 'Skipping strict whylog validation for trusted automation commit %h'
+              continue
+            fi
+            if [ "$mode" = "push" ]; then
+              merged_pr_number="$(read_commit_merged_pr_number "$rev")"
+              if [ -n "$merged_pr_number" ]; then
+                append_skipped_rev "$rev" "Skipping strict whylog validation for commit %h already covered by merged PR #$merged_pr_number"
+              fi
             fi
           done < <(git rev-list "$range")
         }
@@ -278,9 +317,9 @@ runs:
         fi
 
         if [ "\${EVENT_NAME:-}" = "pull_request" ]; then
-          collect_trusted_revs_in_range "$PR_BASE_SHA..$PR_HEAD_SHA"
-          if [ -s "$trusted_revs_file" ]; then
-            run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict --skip-revs-file "$trusted_revs_file"
+          collect_skipped_revs_in_range "$PR_BASE_SHA..$PR_HEAD_SHA" pull_request
+          if [ -s "$skipped_revs_file" ]; then
+            run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict --skip-revs-file "$skipped_revs_file"
           else
             run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict
           fi
@@ -302,9 +341,9 @@ runs:
         fi
 
         if [ "\${EVENT_NAME:-}" = "push" ] && [ -n "\${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
-          collect_trusted_revs_in_range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA"
-          if [ -s "$trusted_revs_file" ]; then
-            run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict --skip-revs-file "$trusted_revs_file"
+          collect_skipped_revs_in_range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" push
+          if [ -s "$skipped_revs_file" ]; then
+            run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict --skip-revs-file "$skipped_revs_file"
           else
             run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict
           fi
@@ -323,7 +362,8 @@ Runs \`whylog validate\` using a local install when present, the tracked \`dist\
 By default, the action:
 
 - validates every commit in the pull request range with \`--strict\`
-- validates the pushed range on push events, or \`HEAD\` if no before-SHA is available
+- validates the pushed range on push events, but skips commits already covered by a merged pull request so merge-commit and squash-merge strategies do not fail after PR checks already passed
+- falls back to validating \`HEAD\` only when no push before-SHA is available
 
 If you also want to validate the pull request title and body as a whylog-style message, opt in explicitly:
 
@@ -338,6 +378,7 @@ Trusted automation bots are treated differently:
 - the default allowlist includes \`dependabot[bot]\`, \`app/dependabot\`, and \`renovate[bot]\`
 - the allowlist is matched against GitHub logins, not git author names
 - bot-authored commits are skipped from strict whylog message validation only when the GitHub API resolves the commit author or committer login into that allowlist
+- on push events, commits already associated with a merged pull request are also skipped so direct pushes stay strict without making repositories depend on one merge strategy
 - non-bot commits in the same range are still validated
 - bot-authored PR title and body checks are also skipped when \`validate-pr-metadata\` is enabled, so CI and human review remain the main gate
 

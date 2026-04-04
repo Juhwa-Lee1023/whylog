@@ -31,10 +31,13 @@ test("composite action prefers local install and tracked dist before isolated pa
   assert.ok(action.includes("PR_BODY"));
   assert.ok(action.includes("VALIDATE_PR_METADATA"));
   assert.ok(action.includes("read_commit_github_login"));
-  assert.ok(action.includes("collect_trusted_revs_in_range"));
-  assert.ok(action.includes("--skip-revs-file \"$trusted_revs_file\""));
+  assert.ok(action.includes("read_commit_associated_pulls"));
+  assert.ok(action.includes("read_commit_merged_pr_number"));
+  assert.ok(action.includes("collect_skipped_revs_in_range"));
+  assert.ok(action.includes("--skip-revs-file \"$skipped_revs_file\""));
   assert.ok(action.includes("Skipping whylog PR title/body validation because validate-pr-metadata is disabled"));
   assert.ok(action.includes("Skipping whylog PR title/body validation for trusted automation author"));
+  assert.ok(action.includes("already covered by merged PR"));
   assert.ok(action.includes("dependabot[bot]"));
   assert.ok(action.includes("app/dependabot"));
   assert.ok(action.includes("renovate[bot]"));
@@ -66,4 +69,5 @@ test("action readme documents the trusted automation bot carve-out", () => {
   assert.ok(readme.includes("validate-pr-metadata"));
   assert.ok(readme.includes("trusted-bot-authors"));
   assert.ok(readme.includes("GitHub logins"));
+  assert.ok(readme.includes("merged pull request"));
 });

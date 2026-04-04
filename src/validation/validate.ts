@@ -59,6 +59,8 @@ export interface ValidateCommitOptions {
   index?: DecisionIndex;
   indexLoader?: () => Promise<DecisionIndex>;
   skipUnstructured?: boolean;
+  skipValidation?: boolean;
+  skipReason?: string;
   knownLoreIds?: Iterable<string>;
 }
 
@@ -451,6 +453,16 @@ export async function validateCommit(
   strict = false,
   options: ValidateCommitOptions = {},
 ): Promise<CommitValidationResult> {
+  if (options.skipValidation) {
+    const config = await loadConfig(cwd);
+    return {
+      findings: [],
+      mode: strict ? "strict" : config.validation.mode,
+      ok: true,
+      skipped: true,
+      skipReason: options.skipReason ?? "Commit is explicitly skipped from validation.",
+    };
+  }
   let message = options.message;
   if (message === undefined) {
     try {

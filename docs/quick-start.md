@@ -91,7 +91,8 @@ The generated `validate-whylog` action keeps strict whylog policy for human-auth
 
 That means:
 
-- bot-authored commits are skipped from strict whylog message validation
+- the trusted bot list should contain GitHub logins, not git author names
+- bot-authored commits are skipped from strict whylog message validation only when the action resolves the commit's GitHub author or committer login into that trusted list
 - bot-authored PR title and body checks are skipped
 - non-bot commits in the same pushed or PR range are still validated
 - your normal CI, tests, dependency review, and merge review remain the gate for bot PRs

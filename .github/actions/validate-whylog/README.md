@@ -18,7 +18,8 @@ On push events, the default behavior validates the pushed commit range with `--s
 Trusted automation bots are treated differently:
 
 - the default allowlist includes `dependabot[bot]`, `app/dependabot`, and `renovate[bot]`
-- bot-authored commits are skipped from strict whylog message validation
+- the allowlist is matched against GitHub logins, not git author names
+- bot-authored commits are skipped from strict whylog message validation only when the GitHub API resolves the commit author or committer login into that allowlist
 - non-bot commits in the same range are still validated
 - bot-authored PR title and body checks are skipped, so CI and human review remain the main gate
 

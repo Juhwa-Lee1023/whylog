@@ -159,12 +159,14 @@ whylog validate --stdin
 whylog validate --rev HEAD
 whylog validate --range main..HEAD
 whylog validate --range main..HEAD --skip-unstructured
+whylog validate --range main..HEAD --skip-revs-file trusted-bot-revs.txt
 whylog validate --strict --json
 ```
 
 `--skip-unstructured` is the staged-rollout mode for mixed-history repositories. It lets CI validate only commits that already use whylog trailers while the rest of the history is being adopted.
 Commits that contain whylog trailer keys but are malformed are still validated and can still fail.
 Commits that only contain foreign Git footers such as `Signed-off-by` are still treated as unstructured and can be skipped in staged mode.
+`--skip-revs-file` skips exact commit hashes from a range while still preserving same-range `Lore-id` reference semantics for the rest of the batch. This is mainly useful for trusted automation carve-outs in CI workflows.
 
 In a full enforcement phase, remove `--skip-unstructured` and keep `--strict` on the final range validation.
 

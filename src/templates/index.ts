@@ -168,7 +168,7 @@ inputs:
     required: false
     default: ""
   trusted-bot-authors:
-    description: Optional newline or comma-separated GitHub logins or git author names that should skip strict whylog message validation. Defaults include common dependency automation bots.
+    description: Optional newline or comma-separated GitHub logins that should skip strict whylog validation for trusted automation. PR metadata matching uses the PR author login, and commit matching resolves each commit's GitHub author or committer login through the GitHub API.
     required: false
     default: |
       dependabot[bot]
@@ -181,6 +181,9 @@ runs:
     - shell: bash
       env:
         EVENT_NAME: \${{ github.event_name }}
+        GITHUB_API_URL: \${{ github.api_url }}
+        GITHUB_REPOSITORY: \${{ github.repository }}
+        GITHUB_TOKEN: \${{ github.token }}
         PR_BASE_SHA: \${{ github.event.pull_request.base.sha }}
         PR_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
         PR_AUTHOR_LOGIN: \${{ github.event.pull_request.user.login }}
@@ -210,9 +213,13 @@ runs:
         }
 
         trusted_authors_file="$(mktemp)"
+        trusted_revs_file="$(mktemp)"
+        commit_identity_cache_dir="$(mktemp -d)"
         pr_message_file=""
         cleanup() {
           rm -f "$trusted_authors_file"
+          rm -f "$trusted_revs_file"
+          rm -rf "$commit_identity_cache_dir"
           if [ -n "$pr_message_file" ]; then
             rm -f "$pr_message_file"
           fi
@@ -227,49 +234,37 @@ runs:
           grep -F -x -- "$candidate" "$trusted_authors_file" >/dev/null 2>&1
         }
 
+        read_commit_github_login() {
+          local rev="$1"
+          local cache_file="$commit_identity_cache_dir/$rev.json"
+          if [ ! -f "$cache_file" ]; then
+            curl --silent --show-error --fail \
+              -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$rev" > "$cache_file"
+          fi
+          node -e 'const fs = require("node:fs"); const payload = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const login = (payload.author && payload.author.login) || (payload.committer && payload.committer.login) || ""; process.stdout.write(login);' "$cache_file"
+        }
+
         commit_is_trusted() {
           local rev="$1"
-          local author_name
-          local committer_name
-
-          author_name="$(git show -s --format='%an' "$rev")"
-          committer_name="$(git show -s --format='%cn' "$rev")"
-
-          is_trusted_identity "$author_name" || is_trusted_identity "$committer_name"
+          local github_login
+          github_login="$(read_commit_github_login "$rev")"
+          is_trusted_identity "$github_login"
         }
 
-        range_has_trusted_commits() {
+        collect_trusted_revs_in_range() {
           local range="$1"
           local rev
+          : > "$trusted_revs_file"
 
           while IFS= read -r rev; do
             [ -n "$rev" ] || continue
             if commit_is_trusted "$rev"; then
-              return 0
+              printf '%s\n' "$rev" >> "$trusted_revs_file"
+              git show -s --format='Skipping strict whylog validation for trusted automation commit %h' "$rev"
             fi
           done < <(git rev-list "$range")
-
-          return 1
-        }
-
-        validate_non_trusted_commits_in_range() {
-          local range="$1"
-          local rev
-          local validated_any=0
-
-          while IFS= read -r rev; do
-            [ -n "$rev" ] || continue
-            if commit_is_trusted "$rev"; then
-              git show -s --format='Skipping strict whylog validation for trusted automation commit %h by %an' "$rev"
-              continue
-            fi
-            run_whylog validate --rev "$rev" --strict
-            validated_any=1
-          done < <(git rev-list --reverse "$range")
-
-          if [ "$validated_any" -eq 0 ]; then
-            echo "Skipping whylog commit validation because every commit in $range is authored by a trusted automation bot."
-          fi
         }
 
         if [ -n "\${{ inputs.target }}" ]; then
@@ -278,8 +273,9 @@ runs:
         fi
 
         if [ "\${EVENT_NAME:-}" = "pull_request" ]; then
-          if range_has_trusted_commits "$PR_BASE_SHA..$PR_HEAD_SHA"; then
-            validate_non_trusted_commits_in_range "$PR_BASE_SHA..$PR_HEAD_SHA"
+          collect_trusted_revs_in_range "$PR_BASE_SHA..$PR_HEAD_SHA"
+          if [ -s "$trusted_revs_file" ]; then
+            run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict --skip-revs-file "$trusted_revs_file"
           else
             run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict
           fi
@@ -296,8 +292,9 @@ runs:
         fi
 
         if [ "\${EVENT_NAME:-}" = "push" ] && [ -n "\${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
-          if range_has_trusted_commits "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA"; then
-            validate_non_trusted_commits_in_range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA"
+          collect_trusted_revs_in_range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA"
+          if [ -s "$trusted_revs_file" ]; then
+            run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict --skip-revs-file "$trusted_revs_file"
           else
             run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict
           fi
@@ -322,7 +319,8 @@ By default, the action:
 Trusted automation bots are treated differently:
 
 - the default allowlist includes \`dependabot[bot]\`, \`app/dependabot\`, and \`renovate[bot]\`
-- bot-authored commits are skipped from strict whylog message validation
+- the allowlist is matched against GitHub logins, not git author names
+- bot-authored commits are skipped from strict whylog message validation only when the GitHub API resolves the commit author or committer login into that allowlist
 - non-bot commits in the same range are still validated
 - bot-authored PR title and body checks are skipped, so CI and human review remain the main gate
 

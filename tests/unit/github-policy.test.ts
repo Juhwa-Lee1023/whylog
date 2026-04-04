@@ -16,11 +16,16 @@ test("github workflows enforce strict whylog policy for humans and carve out tru
   assert.match(action, /PR_TITLE/);
   assert.match(action, /PR_BODY/);
   assert.match(action, /PR_AUTHOR_LOGIN/);
+  assert.match(action, /GITHUB_API_URL/);
+  assert.match(action, /GITHUB_REPOSITORY/);
+  assert.match(action, /GITHUB_TOKEN/);
   assert.match(action, /trusted-bot-authors:/);
   assert.match(action, /node \.\/dist\/bin\/whylog\.js/);
   assert.match(action, /temp_dir="\$\(mktemp -d\)"/);
   assert.match(action, /npm exec --yes --package='whylog' -- whylog/);
-  assert.match(action, /validate_non_trusted_commits_in_range/);
+  assert.match(action, /read_commit_github_login/);
+  assert.match(action, /collect_trusted_revs_in_range/);
+  assert.match(action, /--skip-revs-file "\$trusted_revs_file"/);
   assert.match(action, /Skipping whylog PR title\/body validation for trusted automation author/);
   assert.match(action, /dependabot\[bot\]/);
   assert.match(action, /app\/dependabot/);

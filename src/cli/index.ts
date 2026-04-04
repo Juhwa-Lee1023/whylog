@@ -68,7 +68,7 @@ Usage:
   whylog squash <range> [--title <title>] [--json]
   whylog squash --range <range> [--title <title>] [--json]
   whylog stale [--json] [--since <rev>] [--max <n>]
-  whylog validate [--message-file <path>|--stdin|--rev <commit>|--range <a..b>] [--strict] [--skip-unstructured] [--json]
+  whylog validate [--message-file <path>|--stdin|--rev <commit>|--range <a..b>] [--strict] [--skip-unstructured] [--skip-revs-file <path>] [--json]
   whylog doctor [--json]
   whylog trace <id> [--json]
 `);

@@ -9,7 +9,7 @@ body:
     attributes:
       label: Current version
       description: Which whylog version or commit are you using?
-      placeholder: v0.2.0 or main@<commit>
+      placeholder: v0.4.0 or main@<commit>
     validations:
       required: true
   - type: dropdown

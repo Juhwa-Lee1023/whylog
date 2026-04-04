@@ -59,12 +59,7 @@ export async function readDecisionRecord(
   cwd: string,
   hash: string,
 ): Promise<DecisionRecord> {
-  const metadata = await runGit(cwd, [
-    "show",
-    "-s",
-    `--format=%H%x1f%ct%x1f%cI%x1f%s%x1f%b`,
-    hash,
-  ]);
+  const metadata = await readCommitMetadata(cwd, hash);
   const [rawHash, rawTimestamp, authorDate, subject, ...bodyParts] = metadata.split("\x1f");
   const body = bodyParts.join("\x1f");
   const message = `${subject}\n\n${body}`;
@@ -111,6 +106,17 @@ export async function readDecisionRecords(
   return records;
 }
 
+export async function readCommitMessages(
+  cwd: string,
+  hashes: string[],
+): Promise<Map<string, string>> {
+  const messages = new Map<string, string>();
+  for (const hash of hashes) {
+    messages.set(hash, await runGit(cwd, ["show", "-s", "--format=%B", hash]));
+  }
+  return messages;
+}
+
 export async function buildDecisionIndex(cwd: string): Promise<DecisionIndex> {
   const hashes = await listCommitHashes(cwd);
   const records = await readDecisionRecords(cwd, hashes);
@@ -140,6 +146,15 @@ export async function buildDecisionIndex(cwd: string): Promise<DecisionIndex> {
 
 function toSinceRange(revision: string): string {
   return `${revision}..HEAD`;
+}
+
+async function readCommitMetadata(cwd: string, hash: string): Promise<string> {
+  return runGit(cwd, [
+    "show",
+    "-s",
+    `--format=%H%x1f%ct%x1f%cI%x1f%s%x1f%b`,
+    hash,
+  ]);
 }
 
 export async function blameLine(

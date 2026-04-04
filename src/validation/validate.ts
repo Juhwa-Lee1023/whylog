@@ -55,6 +55,7 @@ export interface ValidateMessageFileOptions {
 }
 
 export interface ValidateCommitOptions {
+  message?: string;
   index?: DecisionIndex;
   indexLoader?: () => Promise<DecisionIndex>;
   skipUnstructured?: boolean;
@@ -204,11 +205,19 @@ export async function validateMessage(options: ValidationOptions): Promise<Valid
     });
   }
 
+  const knownLoreIds = new Set(options.knownLoreIds ?? []);
   if (trailers.supersedes.length > 0 || trailers.dependsOn.length > 0 || trailers.related.length > 0) {
-    const index =
-      options.index ??
-      (options.indexLoader ? await options.indexLoader() : await buildDecisionIndex(options.cwd));
-    const knownLoreIds = new Set(options.knownLoreIds ?? []);
+    const needsIndex =
+      trailers.dependsOn.length > 0 ||
+      hasUnknownReference(trailers.supersedes, knownLoreIds) ||
+      hasUnknownReference(trailers.related, knownLoreIds) ||
+      hasUnknownReference(trailers.dependsOn, knownLoreIds);
+    const index = needsIndex
+      ? (
+          options.index ??
+          (options.indexLoader ? await options.indexLoader() : await buildDecisionIndex(options.cwd))
+        )
+      : undefined;
     validateReferences(findings, trailers.loreId, trailers.supersedes, "Supersedes", index, knownLoreIds);
     validateReferences(findings, trailers.loreId, trailers.dependsOn, "Depends-on", index, knownLoreIds);
     validateReferences(findings, trailers.loreId, trailers.related, "Related", index, knownLoreIds);
@@ -296,11 +305,11 @@ function validateReferences(
   sourceId: string | undefined,
   refs: string[],
   relation: "Supersedes" | "Depends-on" | "Related",
-  index: DecisionIndex,
+  index: DecisionIndex | undefined,
   knownLoreIds: ReadonlySet<string>,
 ): void {
   for (const ref of refs) {
-    if (!index.byId.has(ref) && !knownLoreIds.has(ref)) {
+    if (!(index?.byId.has(ref) ?? false) && !knownLoreIds.has(ref)) {
       findings.push({
         level: relation === "Related" ? "warn" : "error",
         code: "relation.missing-reference",
@@ -312,7 +321,7 @@ function validateReferences(
   if (!sourceId) {
     return;
   }
-  if (relation === "Depends-on") {
+  if (relation === "Depends-on" && index) {
     const reachable = new Set<string>();
     walkDependsOn(index, sourceId, reachable);
     if (reachable.has(sourceId)) {
@@ -442,11 +451,13 @@ export async function validateCommit(
   strict = false,
   options: ValidateCommitOptions = {},
 ): Promise<CommitValidationResult> {
-  let message: string;
-  try {
-    message = await runGit(cwd, ["show", "-s", "--format=%B", hash]);
-  } catch {
-    throw new InputError(`Invalid revision '${hash}'.`);
+  let message = options.message;
+  if (message === undefined) {
+    try {
+      message = await runGit(cwd, ["show", "-s", "--format=%B", hash]);
+    } catch {
+      throw new InputError(`Invalid revision '${hash}'.`);
+    }
   }
   if (options.skipUnstructured && !looksLikeWhylogMessage(message)) {
     const config = await loadConfig(cwd);
@@ -467,6 +478,10 @@ export async function validateCommit(
     indexLoader: options.indexLoader,
     knownLoreIds: options.knownLoreIds,
   });
+}
+
+function hasUnknownReference(refs: string[], knownLoreIds: ReadonlySet<string>): boolean {
+  return refs.some((ref) => !knownLoreIds.has(ref));
 }
 
 async function stripGitCommentLines(cwd: string, message: string): Promise<string> {

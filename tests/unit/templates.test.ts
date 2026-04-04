@@ -3,11 +3,11 @@ import { test } from "node:test";
 
 import { renderCommitMsgHook, renderCompositeAction, renderWorkflowSample } from "../../src/templates/index.js";
 
-test("workflow sample prefers a local install and falls back to staged validation", () => {
+test("workflow sample delegates validation to the local action without requiring npm install steps", () => {
   const workflow = renderWorkflowSample({ installSpec: "git+https://example.com/acme/whylog.git#main" });
   assert.ok(workflow.includes("uses: ./.github/actions/validate-whylog"));
-  assert.ok(workflow.includes("npm ci"));
-  assert.ok(workflow.includes("npm run build"));
+  assert.equal(workflow.includes("npm ci"), false);
+  assert.equal(workflow.includes("npm run build"), false);
   assert.equal(workflow.includes("--skip-unstructured"), false);
   assert.equal(workflow.includes("node dist/src/bin/whylog.js"), false);
 });

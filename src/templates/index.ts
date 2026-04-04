@@ -152,10 +152,6 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - name: Install dependencies
-        run: npm ci
-      - name: Build whylog
-        run: npm run build
       - name: Enforce whylog commit and PR message policy
         uses: ./.github/actions/validate-whylog
 `;

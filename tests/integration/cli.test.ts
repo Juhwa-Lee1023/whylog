@@ -309,11 +309,18 @@ test("whylog init reuses an existing whylog dependency spec in generated scaffol
     const hook = await readFile(path.join(dir, ".git", "hooks", "commit-msg"), "utf8");
     const workflow = await readFile(path.join(dir, ".github", "workflows", "validate-whylog.yml"), "utf8");
     const action = await readFile(path.join(dir, ".github", "actions", "validate-whylog", "action.yml"), "utf8");
+    const actionReadme = await readFile(path.join(dir, ".github", "actions", "validate-whylog", "README.md"), "utf8");
 
     assert.ok(hook.includes("github:Juhwa-Lee1023/whylog#release-candidate"));
     assert.ok(workflow.includes("./.github/actions/validate-whylog"));
     assert.ok(action.includes("github:Juhwa-Lee1023/whylog#release-candidate"));
     assert.ok(action.includes("PR_TITLE"));
+    assert.ok(action.includes("trusted-bot-authors"));
+    assert.ok(action.includes("GITHUB_API_URL"));
+    assert.ok(action.includes("--skip-revs-file \"$trusted_revs_file\""));
+    assert.ok(action.includes("dependabot[bot]"));
+    assert.ok(actionReadme.includes("trusted-bot-authors"));
+    assert.ok(actionReadme.includes("GitHub logins"));
   });
 });
 
@@ -927,6 +934,71 @@ test("validate --range accepts related lore ids introduced within the same range
       parsed.commits.some((commit) =>
         commit.findings.some((finding) => finding.code === "relation.missing-reference"),
       ),
+      false,
+    );
+  });
+});
+
+test("validate --skip-revs-file preserves same-range lore references for non-skipped commits", async () => {
+  await withTempDir("whylog-range-skip-revs", async (dir) => {
+    runGit(dir, ["init", "-b", "main"]);
+    runGit(dir, ["config", "user.name", "Whylog Tests"]);
+    runGit(dir, ["config", "user.email", "whylog@example.com"]);
+
+    runGit(dir, ["commit", "--allow-empty", "-m", "chore: bootstrap history"]);
+
+    const skippedMessagePath = path.join(dir, "skipped.txt");
+    await writeText(
+      skippedMessagePath,
+      commitMessageFixture({
+        title: "chore(bot): introduce trusted lore id",
+        why: "This models a trusted automation commit that should still contribute same-range Lore-id context.",
+        loreId: "def456abc9",
+      }),
+    );
+    runGit(dir, ["commit", "--allow-empty", "-F", skippedMessagePath]);
+    const skippedHash = runGit(dir, ["rev-parse", "HEAD"]).stdout.trim();
+
+    const followerMessagePath = path.join(dir, "follower.txt");
+    await writeText(
+      followerMessagePath,
+      commitMessageFixture({
+        title: "fix(validate): reference lore id from skipped range peer",
+        why: "This keeps the batch self-contained even when one commit is explicitly skipped from validation.",
+        loreId: "abc123def4",
+        related: ["def456abc9"],
+      }),
+    );
+    runGit(dir, ["commit", "--allow-empty", "-F", followerMessagePath]);
+
+    const skippedRevsPath = path.join(dir, "skip.txt");
+    await writeText(skippedRevsPath, `${skippedHash}\n`);
+
+    const result = runWhylog(dir, [
+      "validate",
+      "--range",
+      "HEAD~2..HEAD",
+      "--strict",
+      "--skip-revs-file",
+      skippedRevsPath,
+      "--json",
+    ]);
+    const parsed = JSON.parse(result.stdout) as {
+      ok: boolean;
+      commits: Array<{ hash: string; ok: boolean; skipped?: boolean; skipReason?: string; findings: Array<{ code: string }> }>;
+    };
+    const skippedCommit = parsed.commits.find((commit) => commit.hash === skippedHash);
+    const validatedCommit = parsed.commits.find((commit) => commit.hash !== skippedHash);
+
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.commits.length, 2);
+    assert.ok(skippedCommit);
+    assert.ok(validatedCommit);
+    assert.equal(skippedCommit?.skipped, true);
+    assert.match(skippedCommit?.skipReason ?? "", /explicitly skipped/);
+    assert.equal(validatedCommit?.ok, true);
+    assert.equal(
+      validatedCommit?.findings.some((finding) => finding.code === "relation.missing-reference"),
       false,
     );
   });

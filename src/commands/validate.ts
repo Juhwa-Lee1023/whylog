@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 
+import { InputError } from "../core/errors.js";
 import { flagBoolean, flagString, parseArgs } from "../core/argv.js";
 import { printJson } from "../core/json.js";
 import { buildDecisionIndex, listCommitHashes, readCommitMessages } from "../git/history.js";
@@ -19,6 +20,7 @@ export async function runValidateCommand(cwd: string, argv: string[]): Promise<v
   const messageFile = flagString(flags, "message-file");
   const rev = flagString(flags, "rev");
   const range = flagString(flags, "range");
+  const skipRevsFile = flagString(flags, "skip-revs-file");
   const stdin = flagBoolean(flags, "stdin");
 
   if (messageFile) {
@@ -47,6 +49,9 @@ export async function runValidateCommand(cwd: string, argv: string[]): Promise<v
   if (range) {
     const hashes = await listCommitHashes(cwd, { range });
     const messagesByHash = await readCommitMessages(cwd, hashes);
+    const skippedRevs = skipRevsFile
+      ? await readSkippedRevsFile(skipRevsFile)
+      : new Set<string>();
     const knownLoreIds = new Set(
       (
         await Promise.all(
@@ -65,13 +70,18 @@ export async function runValidateCommand(cwd: string, argv: string[]): Promise<v
     const commits = [];
     let ok = true;
     for (const hash of hashes) {
-      const result = await validateCommit(cwd, hash, strict, {
-        message: messagesByHash.get(hash),
-        skipUnstructured,
-        index: sharedIndex,
-        indexLoader,
-        knownLoreIds,
-      });
+      const result = skippedRevs.has(hash)
+        ? await validateCommit(cwd, hash, strict, {
+            skipValidation: true,
+            skipReason: "Commit is explicitly skipped from range validation.",
+          })
+        : await validateCommit(cwd, hash, strict, {
+            message: messagesByHash.get(hash),
+            skipUnstructured,
+            index: sharedIndex,
+            indexLoader,
+            knownLoreIds,
+          });
       commits.push({ hash, ...result });
       ok = ok && result.ok;
     }
@@ -109,7 +119,7 @@ Usage:
   whylog validate --message-file <path> [--strict] [--json]
   whylog validate --stdin [--strict] [--json]
   whylog validate --rev <commit> [--strict] [--skip-unstructured] [--json]
-  whylog validate --range <a..b> [--strict] [--skip-unstructured] [--json]
+  whylog validate --range <a..b> [--strict] [--skip-unstructured] [--skip-revs-file <path>] [--json]
 
 Exit codes:
   0  validation passed or a non-error empty result
@@ -125,4 +135,19 @@ async function readStdin(): Promise<string> {
     chunks.push(Buffer.from(chunk));
   }
   return Buffer.concat(chunks).toString("utf8");
+}
+
+async function readSkippedRevsFile(filePath: string): Promise<Set<string>> {
+  try {
+    const content = await readFile(filePath, "utf8");
+    return new Set(
+      content
+        .split("\n")
+        .map((line) => line.trim())
+        .filter(Boolean),
+    );
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new InputError(`Unable to read skip revs file '${filePath}': ${message}`);
+  }
 }

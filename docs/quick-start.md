@@ -81,6 +81,34 @@ Profiles:
 - `--profile team`: config, package setup, hooks, and CI scaffolds
 - `--profile ai`: `team` plus AI instruction files
 
+### Automation bots
+
+The generated `validate-whylog` action keeps strict whylog policy for human-authored changes, but it defaults to a trusted automation carve-out for:
+
+- `dependabot[bot]`
+- `app/dependabot`
+- `renovate[bot]`
+
+That means:
+
+- the trusted bot list should contain GitHub logins, not git author names
+- bot-authored commits are skipped from strict whylog message validation only when the action resolves the commit's GitHub author or committer login into that trusted list
+- bot-authored PR title and body checks are skipped
+- non-bot commits in the same pushed or PR range are still validated
+- your normal CI, tests, dependency review, and merge review remain the gate for bot PRs
+
+If your repository uses additional trusted bots, extend the generated action:
+
+```yaml
+- uses: ./.github/actions/validate-whylog
+  with:
+    trusted-bot-authors: |
+      dependabot[bot]
+      app/dependabot
+      renovate[bot]
+      my-custom-bot[bot]
+```
+
 ## 3. Create a commit
 
 Use the wizard for the first commit. In a consumer repo with a local install, use `npx whylog ...`.
@@ -121,6 +149,8 @@ npx whylog validate --range main..HEAD --skip-unstructured --strict
 ```
 
 That lets you roll out whylog gradually before you require every historical commit to carry trailers.
+
+For trusted automation bot PRs, keep the whylog carve-out in the action and rely on your normal test and review gates instead of forcing bot-generated PR metadata into whylog format.
 
 ## 5. Read context
 

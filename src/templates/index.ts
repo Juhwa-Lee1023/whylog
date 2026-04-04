@@ -167,6 +167,13 @@ inputs:
     description: Optional custom validation target flags. When omitted, the action validates PR commit ranges plus PR title/body on pull requests, or the pushed range on push events.
     required: false
     default: ""
+  trusted-bot-authors:
+    description: Optional newline or comma-separated GitHub logins that should skip strict whylog validation for trusted automation. PR metadata matching uses the PR author login, and commit matching resolves each commit's GitHub author or committer login through the GitHub API.
+    required: false
+    default: |
+      dependabot[bot]
+      app/dependabot
+      renovate[bot]
 
 runs:
   using: composite
@@ -174,12 +181,17 @@ runs:
     - shell: bash
       env:
         EVENT_NAME: \${{ github.event_name }}
+        GITHUB_API_URL: \${{ github.api_url }}
+        GITHUB_REPOSITORY: \${{ github.repository }}
+        GITHUB_TOKEN: \${{ github.token }}
         PR_BASE_SHA: \${{ github.event.pull_request.base.sha }}
         PR_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+        PR_AUTHOR_LOGIN: \${{ github.event.pull_request.user.login }}
         PR_TITLE: \${{ github.event.pull_request.title }}
         PR_BODY: \${{ github.event.pull_request.body }}
         PUSH_BEFORE_SHA: \${{ github.event.before }}
         PUSH_AFTER_SHA: \${{ github.sha }}
+        TRUSTED_BOT_AUTHORS: \${{ inputs.trusted-bot-authors }}
       run: |
         set -euo pipefail
 
@@ -200,22 +212,92 @@ runs:
           )
         }
 
+        trusted_authors_file="$(mktemp)"
+        trusted_revs_file="$(mktemp)"
+        commit_identity_cache_dir="$(mktemp -d)"
+        pr_message_file=""
+        cleanup() {
+          rm -f "$trusted_authors_file"
+          rm -f "$trusted_revs_file"
+          rm -rf "$commit_identity_cache_dir"
+          if [ -n "$pr_message_file" ]; then
+            rm -f "$pr_message_file"
+          fi
+        }
+        trap cleanup EXIT
+
+        printf '%s\n' "\${TRUSTED_BOT_AUTHORS:-}" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | awk 'length > 0' > "$trusted_authors_file"
+
+        is_trusted_identity() {
+          local candidate="$1"
+          [ -n "$candidate" ] || return 1
+          grep -F -x -- "$candidate" "$trusted_authors_file" >/dev/null 2>&1
+        }
+
+        read_commit_github_login() {
+          local rev="$1"
+          local cache_file="$commit_identity_cache_dir/$rev.json"
+          if [ ! -f "$cache_file" ]; then
+            curl --silent --show-error --fail \
+              -H "Authorization: Bearer $GITHUB_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/commits/$rev" > "$cache_file"
+          fi
+          node -e 'const fs = require("node:fs"); const payload = JSON.parse(fs.readFileSync(process.argv[1], "utf8")); const login = (payload.author && payload.author.login) || (payload.committer && payload.committer.login) || ""; process.stdout.write(login);' "$cache_file"
+        }
+
+        commit_is_trusted() {
+          local rev="$1"
+          local github_login
+          github_login="$(read_commit_github_login "$rev")"
+          is_trusted_identity "$github_login"
+        }
+
+        collect_trusted_revs_in_range() {
+          local range="$1"
+          local rev
+          : > "$trusted_revs_file"
+
+          while IFS= read -r rev; do
+            [ -n "$rev" ] || continue
+            if commit_is_trusted "$rev"; then
+              printf '%s\n' "$rev" >> "$trusted_revs_file"
+              git show -s --format='Skipping strict whylog validation for trusted automation commit %h' "$rev"
+            fi
+          done < <(git rev-list "$range")
+        }
+
         if [ -n "\${{ inputs.target }}" ]; then
           run_whylog validate \${{ inputs.target }}
           exit 0
         fi
 
         if [ "\${EVENT_NAME:-}" = "pull_request" ]; then
-          run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict
+          collect_trusted_revs_in_range "$PR_BASE_SHA..$PR_HEAD_SHA"
+          if [ -s "$trusted_revs_file" ]; then
+            run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict --skip-revs-file "$trusted_revs_file"
+          else
+            run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict
+          fi
+
+          if is_trusted_identity "$PR_AUTHOR_LOGIN"; then
+            echo "Skipping whylog PR title/body validation for trusted automation author $PR_AUTHOR_LOGIN."
+            exit 0
+          fi
+
           pr_message_file="$(mktemp)"
-          trap 'rm -f "$pr_message_file"' EXIT
           printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$pr_message_file"
           run_whylog validate --message-file "$pr_message_file" --strict
           exit 0
         fi
 
         if [ "\${EVENT_NAME:-}" = "push" ] && [ -n "\${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
-          run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict
+          collect_trusted_revs_in_range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA"
+          if [ -s "$trusted_revs_file" ]; then
+            run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict --skip-revs-file "$trusted_revs_file"
+          else
+            run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict
+          fi
           exit 0
         fi
 
@@ -234,7 +316,27 @@ By default, the action:
 - validates the pull request title and body as a whylog-style message
 - validates the pushed range on push events, or \`HEAD\` if no before-SHA is available
 
+Trusted automation bots are treated differently:
+
+- the default allowlist includes \`dependabot[bot]\`, \`app/dependabot\`, and \`renovate[bot]\`
+- the allowlist is matched against GitHub logins, not git author names
+- bot-authored commits are skipped from strict whylog message validation only when the GitHub API resolves the commit author or committer login into that allowlist
+- non-bot commits in the same range are still validated
+- bot-authored PR title and body checks are skipped, so CI and human review remain the main gate
+
 Set the optional \`target\` input only when you want to override that event-aware default behavior.
+
+You can extend or replace the default bot list with \`trusted-bot-authors\`:
+
+\`\`\`yaml
+- uses: ./.github/actions/validate-whylog
+  with:
+    trusted-bot-authors: |
+      dependabot[bot]
+      app/dependabot
+      renovate[bot]
+      my-custom-bot[bot]
+\`\`\`
 `;
 }
 

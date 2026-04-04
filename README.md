@@ -4,11 +4,18 @@
 
 **whylog gives AI coding sessions a durable memory layer inside Git.**
 
-In the age of AI coding agents, code is increasingly produced across many short-lived sessions and handoffs. whylog gives those sessions a durable memory layer inside Git, so future humans and agents can recover not just what changed, but why it changed.
+In the age of AI coding agents, code is increasingly produced across short-lived sessions, tool switches, and human/agent handoffs. A diff preserves what changed; it rarely preserves why. whylog turns commits into durable, queryable decision records so future humans and agents can recover the reasoning behind a change from Git history itself.
 
-whylog is a Git-native, CLI-first toolkit for keeping decision context inside Git.
+whylog is a Lore-compatible, CLI-first toolkit for keeping decision context inside Git.
 
-It stores constraints, rejected alternatives, directives, and test context in structured commit trailers, without requiring a server, database, or hidden index.
+It stores constraints, rejected alternatives, directives, and test context in structured commit trailers—without requiring a server, database, or hidden index.
+
+- **Git-native**
+- **No server**
+- **No database**
+- **No hidden index**
+- **Human + agent readable**
+- **Local + CI validation**
 
 This repository currently ships a **CLI tool**, not a stable import/library API.
 
@@ -26,16 +33,116 @@ Teams forget:
 - how confident the original decision was
 - what was tested and what was not
 
-whylog addresses that problem by turning commits into **durable, queryable decision records** stored directly in Git.
+That problem gets worse in AI-assisted development.
 
-Instead of scattering rationale across chats, PR comments, and memory, whylog keeps it next to the code change itself in structured commit trailers.
+Agents often work across:
 
-That means:
+- short-lived sessions
+- changing tools and sandboxes
+- incomplete context windows
+- human ↔ agent handoffs
+- multiple iterations of “try / fail / retry”
 
-- future humans can recover decision context from Git history
-- AI coding agents can read the same context without a separate memory service
-- hooks and CI can validate the structure before it drifts
-- long-lived repositories can preserve decision quality over time
+Without durable project memory, the next agent often sees only:
+
+- the current code
+- the current diff
+- whatever chat context still fits
+- partial PR discussion, if any
+
+whylog solves that by storing decision context directly in Git commits, so reasoning survives beyond chat sessions, tool boundaries, and individual contributors.
+
+---
+
+## What makes whylog different
+
+whylog is not just another commit-message formatter.
+
+Its core value is the combination of:
+
+1. **Git-native storage**  
+   Decision context lives in commit history itself.
+
+2. **Structured rationale**  
+   Commits can store constraints, rejected alternatives, directives, and test context in machine-readable trailers.
+
+3. **Queryable history**  
+   Humans and agents can recover past reasoning with CLI commands instead of relying on memory or PR archaeology.
+
+4. **Agent-friendly workflows**  
+   Agents can read context before making changes and write structured rationale back afterward.
+
+5. **No extra infrastructure**  
+   No server, no vector database, no sidecar memory system.
+
+That makes whylog useful in places where most teams currently lose context:
+refactors, debugging, revisit work, and agent handoffs.
+
+---
+
+## How AI agents actually use whylog
+
+Without whylog, an agent usually sees only the current codebase, the current task, and whatever short-lived chat context still survives.
+
+With whylog, an agent can recover prior decision context directly from Git history before making a change.
+
+A typical workflow looks like this:
+
+### 1. Load local context before editing
+
+```bash
+whylog context <path>
+```
+
+This gives the agent the active constraints, directives, and recent reasoning around a file or subsystem.
+
+### 2. Avoid repeating failed ideas
+
+```bash
+whylog rejected <path>
+```
+
+This shows approaches that were already tried and rejected, so the agent does not waste time rediscovering dead ends.
+
+### 3. Understand why the current implementation exists
+
+```bash
+whylog why <path>
+```
+
+This helps the agent understand why the current code exists before proposing a refactor or fix.
+
+### 4. Follow related decisions across time
+
+```bash
+whylog trace <Lore-id>
+```
+
+This lets the agent inspect related, dependent, or superseded decisions instead of relying on scattered PR comments or chat history.
+
+### 5. Write back structured reasoning
+
+```bash
+whylog commit -i
+```
+
+or
+
+```bash
+whylog commit --from-json input.json
+```
+
+This lets the next human or agent inherit constraints, rejected alternatives, directives, and test context from Git itself.
+
+### Why that matters in practice
+
+This makes AI-assisted development better in concrete ways:
+
+- **fewer repeated failed attempts**
+- **better human ↔ agent handoffs**
+- **less dependence on ephemeral chat context**
+- **faster recovery of “why” during debugging and refactoring**
+- **more durable project memory for long-lived codebases**
 
 ---
 
@@ -87,10 +194,11 @@ If a feature is incomplete, the product surface should shrink instead of pretend
 
 ---
 
-## What whylog gives you
+## What you get
 
-- **Structured commits** that preserve decision context, not just diff summaries
+- **Structured commits** that preserve reasoning, not just diff summaries
 - **Git-native retrieval** of constraints, rejected approaches, directives, and test context
+- **Better AI agent handoffs** through durable, queryable project memory
 - **Consistent validation** across local workflows and CI
 - **Human + agent usability**, with interactive flows for people and machine-readable I/O for tooling
 - **Incremental adoption**, so teams can introduce structured commit context without rewriting their entire workflow
@@ -181,9 +289,10 @@ npx whylog validate --range main..HEAD --skip-unstructured --strict
 
 ```bash
 npx whylog context src/cache
-npx whylog why src/cache
+npx whylog constraints src/cache
 npx whylog rejected src/cache
 npx whylog directives src/cache
+npx whylog why src/cache
 npx whylog trace 1a2b3c4d
 ```
 
@@ -260,18 +369,6 @@ whylog validate --range main..HEAD --skip-unstructured --strict
 whylog doctor
 ```
 
----
-
-## GitHub automation
-
-For public GitHub repositories, the recommended low-noise automation stack is:
-
-- Dependabot version updates for `npm` and `github-actions`
-- Dependabot alerts for vulnerable dependencies
-- CodeQL scanning for JavaScript, TypeScript, and GitHub Actions
-
-whylog's `validate-whylog` action already carries a trusted bot carve-out for Dependabot and similar automation, so those update PRs can skip whylog-formatted bot metadata while your normal CI, security checks, and human review remain the gate.
-
 Many query and validation commands also support `--json` for automation and agent workflows.
 
 ---
@@ -280,7 +377,7 @@ Many query and validation commands also support `--json` for automation and agen
 
 Modern coding agents can write and modify code quickly, but they often operate across short-lived sessions, multiple tools, and incomplete context windows.
 
-A diff preserves what changed.
+A diff preserves what changed.  
 It rarely preserves why.
 
 whylog gives teams a Git-native way to preserve that missing reasoning:
@@ -380,10 +477,10 @@ Teams should still treat commit history as durable shared project memory.
 
 The CLI should use stable exit codes:
 
-- `0` - success
-- `1` - validation failure
-- `2` - invalid user input / usage error
-- `3` - internal unexpected failure
+- `0` — success
+- `1` — validation failure
+- `2` — invalid user input / usage error
+- `3` — internal unexpected failure
 
 ---
 
@@ -418,15 +515,15 @@ In particular, whylog draws on ideas such as:
 - making decision context readable by both humans and AI coding agents
 - keeping the workflow lightweight, queryable, and infrastructure-free
 
-whylog is **not** an official implementation of Lore Protocol.
+whylog is **not** an official implementation of Lore Protocol.  
 It is an independent project that adapts and extends some of the same ideas for a CLI-first workflow.
 
 ---
 
 ## References
 
-- Ivan Stetsenko, *Lore: Repurposing Git Commit Messages as a Structured Knowledge Protocol for AI Coding Agents*, arXiv:2603.15566 - https://arxiv.org/abs/2603.15566
-- Lore Protocol - https://lore-protocol.com/
+- Ivan Stetsenko, *Lore: Repurposing Git Commit Messages as a Structured Knowledge Protocol for AI Coding Agents*, arXiv:2603.15566 — https://arxiv.org/abs/2603.15566
+- Lore Protocol — https://lore-protocol.com/
 
 ---
 

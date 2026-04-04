@@ -11,9 +11,16 @@ Composite action that runs `whylog validate` from a local project install when p
 On pull requests, the default behavior validates:
 
 - every commit in the PR range with `--strict`
-- the PR title and body as a whylog-style message
 
 On push events, the default behavior validates the pushed commit range with `--strict`.
+
+If you also want to validate the PR title and body as a whylog-style message, opt in explicitly:
+
+```yaml
+- uses: ./.github/actions/validate-whylog
+  with:
+    validate-pr-metadata: "true"
+```
 
 Trusted automation bots are treated differently:
 
@@ -21,7 +28,7 @@ Trusted automation bots are treated differently:
 - the allowlist is matched against GitHub logins, not git author names
 - bot-authored commits are skipped from strict whylog message validation only when the GitHub API resolves the commit author or committer login into that allowlist
 - non-bot commits in the same range are still validated
-- bot-authored PR title and body checks are skipped, so CI and human review remain the main gate
+- bot-authored PR title and body checks are also skipped when `validate-pr-metadata` is enabled, so CI and human review remain the main gate
 
 If you need custom behavior, override it with `with.target`, for example:
 
@@ -36,6 +43,7 @@ You can extend or replace the default bot list with `trusted-bot-authors`:
 ```yaml
 - uses: ./.github/actions/validate-whylog
   with:
+    validate-pr-metadata: "true"
     trusted-bot-authors: |
       dependabot[bot]
       app/dependabot

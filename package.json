@@ -1,6 +1,6 @@
 {
   "name": "whylog",
-  "version": "0.2.0",
+  "version": "0.4.0",
   "description": "Git-native decision memory for AI coding agents.",
   "license": "MIT",
   "keywords": [
@@ -56,7 +56,7 @@
     "dev": "tsx src/bin/whylog.ts"
   },
   "devDependencies": {
-    "@types/node": "^24.6.0",
+    "@types/node": "^25.5.2",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3"
   }

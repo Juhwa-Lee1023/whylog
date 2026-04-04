@@ -81,10 +81,9 @@ The generated `validate-whylog` GitHub Action defaults to a trusted automation c
 
 Policy:
 
-- human-authored commits and PR metadata stay on strict whylog validation
+- human-authored commits stay on strict whylog validation by default
 - the trusted bot list is matched against GitHub logins, not git author names
 - bot-authored commits are skipped from strict whylog message validation only when the action resolves the commit's GitHub author or committer login into that trusted list
-- bot-authored PR title and body checks are skipped
 - non-bot commits in the same range are still validated
 - repositories should keep normal CI, security checks, and human merge review for bot PRs
 
@@ -100,7 +99,15 @@ If your repository uses a different trusted bot, extend the action input:
       my-custom-bot[bot]
 ```
 
-This keeps dependency and automation PRs flowing without forcing every bot to synthesize whylog trailers or PR bodies.
+If a repository wants strict whylog validation for PR title and body too, it can opt in explicitly:
+
+```yaml
+- uses: ./.github/actions/validate-whylog
+  with:
+    validate-pr-metadata: "true"
+```
+
+This keeps dependency and automation PRs flowing without forcing every adopter repository to replace a normal OSS pull request template.
 
 ## Lore-id Across History Rewrites
 

@@ -57,10 +57,10 @@ test("release documents describe the intended first public release flow", async 
 
   assert.match(versioning, /Semantic Versioning/i);
   assert.match(versioning, /vX\.Y\.Z/);
-  assert.match(versioning, /v0\.2\.0/);
+  assert.match(versioning, /v0\.4\.0/);
 
   assert.match(changelog, /## \[Unreleased\]/);
-  assert.match(changelog, /## \[0\.2\.0\]/);
+  assert.match(changelog, /## \[0\.4\.0\]/);
 
   for (const command of ["npm ci", "npm run build", "npm test", "npm run pr:check", "npm pack --dry-run"]) {
     assert.match(releasing, new RegExp(command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

@@ -883,6 +883,55 @@ test("validate --skip-unstructured stages adoption for mixed-history ranges", as
   });
 });
 
+test("validate --range accepts related lore ids introduced within the same range", async () => {
+  await withTempDir("whylog-range-related", async (dir) => {
+    runGit(dir, ["init", "-b", "main"]);
+    runGit(dir, ["config", "user.name", "Whylog Tests"]);
+    runGit(dir, ["config", "user.email", "whylog@example.com"]);
+
+    runGit(dir, ["commit", "--allow-empty", "-m", "chore: bootstrap history"]);
+
+    const anchorMessagePath = path.join(dir, "anchor.txt");
+    await writeText(
+      anchorMessagePath,
+      commitMessageFixture({
+        title: "feat(validate): introduce anchor lore id",
+        why: "This provides the same-range lore id that a later commit should be allowed to reference.",
+        loreId: "def456abc9",
+      }),
+    );
+    runGit(dir, ["commit", "--allow-empty", "-F", anchorMessagePath]);
+
+    const followerMessagePath = path.join(dir, "follower.txt");
+    await writeText(
+      followerMessagePath,
+      commitMessageFixture({
+        title: "fix(validate): reference the same range",
+        why: "This keeps the related decision reference inside the same validated range.",
+        loreId: "abc123def4",
+        related: ["def456abc9"],
+      }),
+    );
+    runGit(dir, ["commit", "--allow-empty", "-F", followerMessagePath]);
+
+    const result = runWhylog(dir, ["validate", "--range", "HEAD~2..HEAD", "--strict", "--json"]);
+    const parsed = JSON.parse(result.stdout) as {
+      ok: boolean;
+      commits: Array<{ hash: string; ok: boolean; findings: Array<{ code: string }> }>;
+    };
+
+    assert.equal(parsed.ok, true);
+    assert.equal(parsed.commits.length, 2);
+    assert.equal(parsed.commits.every((commit) => commit.ok), true);
+    assert.equal(
+      parsed.commits.some((commit) =>
+        commit.findings.some((finding) => finding.code === "relation.missing-reference"),
+      ),
+      false,
+    );
+  });
+});
+
 test("validate --skip-unstructured ignores trailer-like body text outside the trailer block", async () => {
   await withTempDir("whylog-skip-body-text", async (dir) => {
     runGit(dir, ["init", "-b", "main"]);

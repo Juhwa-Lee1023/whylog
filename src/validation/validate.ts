@@ -34,6 +34,7 @@ export interface ValidationOptions {
   enforceConfiguredIdLength?: boolean;
   index?: DecisionIndex;
   indexLoader?: () => Promise<DecisionIndex>;
+  knownLoreIds?: Iterable<string>;
 }
 
 export interface ValidationResult {
@@ -57,6 +58,7 @@ export interface ValidateCommitOptions {
   index?: DecisionIndex;
   indexLoader?: () => Promise<DecisionIndex>;
   skipUnstructured?: boolean;
+  knownLoreIds?: Iterable<string>;
 }
 
 export async function validateMessage(options: ValidationOptions): Promise<ValidationResult> {
@@ -206,9 +208,10 @@ export async function validateMessage(options: ValidationOptions): Promise<Valid
     const index =
       options.index ??
       (options.indexLoader ? await options.indexLoader() : await buildDecisionIndex(options.cwd));
-    validateReferences(findings, trailers.loreId, trailers.supersedes, "Supersedes", index);
-    validateReferences(findings, trailers.loreId, trailers.dependsOn, "Depends-on", index);
-    validateReferences(findings, trailers.loreId, trailers.related, "Related", index);
+    const knownLoreIds = new Set(options.knownLoreIds ?? []);
+    validateReferences(findings, trailers.loreId, trailers.supersedes, "Supersedes", index, knownLoreIds);
+    validateReferences(findings, trailers.loreId, trailers.dependsOn, "Depends-on", index, knownLoreIds);
+    validateReferences(findings, trailers.loreId, trailers.related, "Related", index, knownLoreIds);
   }
 
   const secretScanText = message;
@@ -294,9 +297,10 @@ function validateReferences(
   refs: string[],
   relation: "Supersedes" | "Depends-on" | "Related",
   index: DecisionIndex,
+  knownLoreIds: ReadonlySet<string>,
 ): void {
   for (const ref of refs) {
-    if (!index.byId.has(ref)) {
+    if (!index.byId.has(ref) && !knownLoreIds.has(ref)) {
       findings.push({
         level: relation === "Related" ? "warn" : "error",
         code: "relation.missing-reference",
@@ -461,6 +465,7 @@ export async function validateCommit(
     enforceConfiguredIdLength: false,
     index: options.index,
     indexLoader: options.indexLoader,
+    knownLoreIds: options.knownLoreIds,
   });
 }
 

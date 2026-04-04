@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 
 import { flagBoolean, flagString, parseArgs } from "../core/argv.js";
 import { printJson } from "../core/json.js";
-import { buildDecisionIndex, listCommitHashes } from "../git/history.js";
+import { buildDecisionIndex, listCommitHashes, readDecisionRecords } from "../git/history.js";
 import { formatFindings } from "../output/format.js";
 import { validateCommit, validateMessage, validateMessageFile } from "../validation/validate.js";
 
@@ -45,6 +45,10 @@ export async function runValidateCommand(cwd: string, argv: string[]): Promise<v
 
   if (range) {
     const hashes = await listCommitHashes(cwd, { range });
+    const rangeRecords = await readDecisionRecords(cwd, hashes);
+    const knownLoreIds = new Set(
+      rangeRecords.flatMap((record) => (record.loreId ? [record.loreId] : [])),
+    );
     let sharedIndex: Awaited<ReturnType<typeof buildDecisionIndex>> | undefined;
     const indexLoader = async () => {
       sharedIndex ??= await buildDecisionIndex(cwd);
@@ -57,6 +61,7 @@ export async function runValidateCommand(cwd: string, argv: string[]): Promise<v
         skipUnstructured,
         index: sharedIndex,
         indexLoader,
+        knownLoreIds,
       });
       commits.push({ hash, ...result });
       ok = ok && result.ok;

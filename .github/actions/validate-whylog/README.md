@@ -6,8 +6,19 @@ Composite action that runs `whylog validate` from a local project install when p
 
 ```yaml
 - uses: ./.github/actions/validate-whylog
-  with:
-    target: --range ${{ github.event.pull_request.base.sha }}..${{ github.sha }} --strict --skip-unstructured
 ```
 
-Use this local action when you want a reusable validation step without a server-side service. The staged default keeps mixed-history repositories adoptable; remove `--skip-unstructured` once every commit is expected to carry whylog trailers.
+On pull requests, the default behavior validates:
+
+- every commit in the PR range with `--strict`
+- the PR title and body as a whylog-style message
+
+On push events, the default behavior validates the pushed commit range with `--strict`.
+
+If you need custom behavior, override it with `with.target`, for example:
+
+```yaml
+- uses: ./.github/actions/validate-whylog
+  with:
+    target: --rev HEAD --strict
+```

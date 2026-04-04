@@ -7,7 +7,7 @@ All notable changes to this project will be documented in this file.
 - Prepared the repository for the first public open-source CLI release of `whylog`.
 - Added contributor-facing release hygiene commands, issue templates, PR template, release docs, and tag validation workflow.
 
-## [0.1.0] - Planned first public release
+## [0.2.0] - Planned minor release
 
 - CLI-first `whylog` package and executable
 - `init`, `commit`, `context`, `constraints`, `rejected`, `directives`, `why`, `search`, `stale`, `trace`, `squash`, `validate`, and `doctor`

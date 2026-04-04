@@ -129,12 +129,7 @@ export function renderWindsurfRule(): string {
 }
 
 export function renderWorkflowSample(options: { installSpec?: string } = {}): string {
-  const installSpec = options.installSpec ? `'${options.installSpec}'` : "'whylog'";
-  const renderWhylogRun = (args: string) => `if [ -x ./node_modules/.bin/whylog ]; then
-  ./node_modules/.bin/whylog ${args}
-else
-  npx --yes --package=${installSpec} whylog ${args}
-fi`;
+  void options;
   return `name: validate-whylog
 
 on:
@@ -157,46 +152,84 @@ jobs:
         with:
           node-version: 20
           cache: npm
-      - name: Validate PR commit range
-        if: github.event_name == 'pull_request'
-        shell: bash
-        run: |
-          ${renderWhylogRun(`validate --range "\${{ github.event.pull_request.base.sha }}..\${{ github.sha }}" --strict --skip-unstructured`)}
-      - name: Validate pushed head
-        if: github.event_name == 'push'
-        shell: bash
-        run: |
-          ${renderWhylogRun("validate --rev HEAD --strict --skip-unstructured")}
+      - name: Install dependencies
+        run: npm ci
+      - name: Build whylog
+        run: npm run build
+      - name: Enforce whylog commit and PR message policy
+        uses: ./.github/actions/validate-whylog
 `;
 }
 
 export function renderCompositeAction(options: { installSpec?: string } = {}): string {
   const installSpec = options.installSpec ? `'${options.installSpec}'` : "'whylog'";
   return `name: validate-whylog
-description: Validate commit context with a local or on-demand whylog CLI
+description: Validate commit context and PR descriptions with a local or on-demand whylog CLI
 
 inputs:
   target:
-    description: Validation target flags
+    description: Optional custom validation target flags. When omitted, the action validates PR commit ranges plus PR title/body on pull requests, or the pushed range on push events.
     required: false
-    default: --rev HEAD --strict --skip-unstructured
+    default: ""
 
 runs:
   using: composite
   steps:
     - shell: bash
+      env:
+        EVENT_NAME: \${{ github.event_name }}
+        PR_BASE_SHA: \${{ github.event.pull_request.base.sha }}
+        PR_HEAD_SHA: \${{ github.event.pull_request.head.sha }}
+        PR_TITLE: \${{ github.event.pull_request.title }}
+        PR_BODY: \${{ github.event.pull_request.body }}
+        PUSH_BEFORE_SHA: \${{ github.event.before }}
+        PUSH_AFTER_SHA: \${{ github.sha }}
       run: |
-        if [ -x ./node_modules/.bin/whylog ]; then
-          exec ./node_modules/.bin/whylog validate \${{ inputs.target }}
+        set -euo pipefail
+
+        run_whylog() {
+          if [ -x ./node_modules/.bin/whylog ]; then
+            ./node_modules/.bin/whylog "$@"
+            return
+          fi
+          npx --yes --package=${installSpec} whylog "$@"
+        }
+
+        if [ -n "\${{ inputs.target }}" ]; then
+          run_whylog validate \${{ inputs.target }}
+          exit 0
         fi
-        exec npx --yes --package=${installSpec} whylog validate \${{ inputs.target }}
+
+        if [ "\${EVENT_NAME:-}" = "pull_request" ]; then
+          run_whylog validate --range "$PR_BASE_SHA..$PR_HEAD_SHA" --strict
+          pr_message_file="$(mktemp)"
+          trap 'rm -f "$pr_message_file"' EXIT
+          printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$pr_message_file"
+          run_whylog validate --message-file "$pr_message_file" --strict
+          exit 0
+        fi
+
+        if [ "\${EVENT_NAME:-}" = "push" ] && [ -n "\${PUSH_BEFORE_SHA:-}" ] && [ "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+          run_whylog validate --range "$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA" --strict
+          exit 0
+        fi
+
+        run_whylog validate --rev HEAD --strict
 `;
 }
 
 export function renderActionReadme(): string {
   return `# validate-whylog
 
-Runs \`whylog validate\` using a local project install when present, or falls back to an on-demand package fetch. The staged default keeps mixed-history repositories adoptable; remove \`--skip-unstructured\` once every commit is expected to carry whylog trailers.
+Runs \`whylog validate\` using a local project install when present, or falls back to an on-demand package fetch.
+
+By default, the action:
+
+- validates every commit in the pull request range with \`--strict\`
+- validates the pull request title and body as a whylog-style message
+- validates the pushed range on push events, or \`HEAD\` if no before-SHA is available
+
+Set the optional \`target\` input only when you want to override that event-aware default behavior.
 `;
 }
 

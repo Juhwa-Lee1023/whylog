@@ -39,6 +39,9 @@ jobs:
       - name: Build project
         run: npm run build
 
+      - name: Enforce whylog commit and PR message policy
+        uses: ./.github/actions/validate-whylog
+
       - name: Run tests
         run: npm test
 

@@ -24,12 +24,12 @@ Before `1.0.0`, the project is still stabilizing.
 - minor releases may still include breaking changes when needed, but they should be called out clearly in release notes and changelog entries
 - the CLI should still aim for honest, documented behavior even before `1.0.0`
 
-## First public release target
+## Current release target
 
-The first public release target is:
+The current release target is:
 
 ```text
-v0.1.0
+v0.2.0
 ```
 
 Do not create or push release tags automatically from scripts in this repository.

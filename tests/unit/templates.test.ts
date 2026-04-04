@@ -5,18 +5,23 @@ import { renderCommitMsgHook, renderCompositeAction, renderWorkflowSample } from
 
 test("workflow sample prefers a local install and falls back to staged validation", () => {
   const workflow = renderWorkflowSample({ installSpec: "git+https://example.com/acme/whylog.git#main" });
-  assert.ok(workflow.includes("./node_modules/.bin/whylog"));
-  assert.ok(workflow.includes("--skip-unstructured"));
-  assert.ok(workflow.includes("npx --yes --package='git+https://example.com/acme/whylog.git#main' whylog"));
-  assert.equal(workflow.includes("eval "), false);
+  assert.ok(workflow.includes("uses: ./.github/actions/validate-whylog"));
+  assert.ok(workflow.includes("npm ci"));
+  assert.ok(workflow.includes("npm run build"));
+  assert.equal(workflow.includes("--skip-unstructured"), false);
   assert.equal(workflow.includes("node dist/src/bin/whylog.js"), false);
 });
 
 test("composite action uses local install or on-demand package fetch", () => {
   const action = renderCompositeAction({ installSpec: "git+https://example.com/acme/whylog.git#main" });
   assert.ok(action.includes("./node_modules/.bin/whylog"));
-  assert.ok(action.includes("--skip-unstructured"));
+  assert.ok(action.includes("PR_TITLE"));
+  assert.ok(action.includes("PR_BODY"));
+  assert.ok(action.includes("--message-file \"$pr_message_file\" --strict"));
+  assert.ok(action.includes("--range \"$PR_BASE_SHA..$PR_HEAD_SHA\" --strict"));
+  assert.ok(action.includes("--range \"$PUSH_BEFORE_SHA..$PUSH_AFTER_SHA\" --strict"));
   assert.ok(action.includes("npx --yes --package='git+https://example.com/acme/whylog.git#main' whylog"));
+  assert.equal(action.includes("--skip-unstructured"), false);
   assert.equal(action.includes("node dist/src/bin/whylog.js"), false);
 });
 

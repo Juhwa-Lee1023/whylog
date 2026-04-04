@@ -39,6 +39,7 @@ test("package scripts expose contributor-facing release checks", async () => {
   assert.ok(pkg.scripts?.["pack:check"]);
   assert.ok(pkg.scripts?.["pack:smoke"]);
   assert.ok(pkg.scripts?.["pr:check"]);
+  assert.equal(pkg.scripts?.["prepublishOnly"], "npm run pr:check");
   assert.match(pkg.scripts?.["pr:check"] ?? "", /rename:audit/);
   assert.match(pkg.scripts?.["pr:check"] ?? "", /pack:check/);
   assert.match(pkg.scripts?.["pr:check"] ?? "", /pack:smoke/);
@@ -56,10 +57,10 @@ test("release documents describe the intended first public release flow", async 
 
   assert.match(versioning, /Semantic Versioning/i);
   assert.match(versioning, /vX\.Y\.Z/);
-  assert.match(versioning, /v0\.1\.0/);
+  assert.match(versioning, /v0\.2\.0/);
 
   assert.match(changelog, /## \[Unreleased\]/);
-  assert.match(changelog, /## \[0\.1\.0\]/);
+  assert.match(changelog, /## \[0\.2\.0\]/);
 
   for (const command of ["npm ci", "npm run build", "npm test", "npm run pr:check", "npm pack --dry-run"]) {
     assert.match(releasing, new RegExp(command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

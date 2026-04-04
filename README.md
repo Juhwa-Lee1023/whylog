@@ -260,6 +260,18 @@ whylog validate --range main..HEAD --skip-unstructured --strict
 whylog doctor
 ```
 
+---
+
+## GitHub automation
+
+For public GitHub repositories, the recommended low-noise automation stack is:
+
+- Dependabot version updates for `npm` and `github-actions`
+- Dependabot alerts for vulnerable dependencies
+- CodeQL scanning for JavaScript, TypeScript, and GitHub Actions
+
+whylog's `validate-whylog` action already carries a trusted bot carve-out for Dependabot and similar automation, so those update PRs can skip whylog-formatted bot metadata while your normal CI, security checks, and human review remain the gate.
+
 Many query and validation commands also support `--json` for automation and agent workflows.
 
 ---

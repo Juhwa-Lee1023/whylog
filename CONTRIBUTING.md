@@ -1,5 +1,9 @@
 # Contributing
 
+Maintainers and coding agents should read `MAINTAINER_HANDOFF.md` for the
+current architecture, product constraints, release state, and operational
+follow-up before making repository-wide changes.
+
 ## Local setup
 
 ```bash

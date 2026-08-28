@@ -4,7 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-- No unreleased changes yet.
+- added a durable maintainer/agent handoff covering architecture, product
+  contracts, release operations, open dependency work, and credential rotation
+- refreshed the original clean-repository creation report with the current
+  public repository and npm release state
 
 ## [0.5.0] - OSS adopter release
 

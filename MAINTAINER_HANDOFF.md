@@ -246,6 +246,11 @@ Review diffs, run the full gate, and confirm its commit/workflow policy checks.
   tooling. Review npm's current script allowlist mechanism before changing it;
   do not silently enable arbitrary dependency scripts.
 - There is no Windows runner in the CI matrix.
+- On Node `26.5.0`, `npm run pr:check` currently reports 74/75 tests passing
+  because `tsx` emits a `DEP0205` loader deprecation warning to a spawned CLI's
+  stderr. The same full gate passes 75/75 on supported CI runtime Node
+  `20.20.2`. Treat this as a future-Node test/tooling compatibility gap; do not
+  weaken the CLI stderr contract or globally suppress warnings to hide it.
 - Branch protection and required status checks are not configured.
 - GitHub secret scanning and push protection were disabled at the handoff
   snapshot. Enable them if the repository/account plan permits.
@@ -300,6 +305,9 @@ credentials; revocation in the npm/GitHub account remains mandatory.
 
 On 2026-08-28, the latest local `main` was fast-forwarded to `7ff3e3a` before
 this documentation update. A fresh `npm ci` and `npm run build` passed. The
+full `npm run pr:check` passed on Node `20.20.2`, including 75 tests, rename
+audit, help probes, pack checks, and installed-bin smoke. The same command's
+Node `26.5.0` result is documented as a tooling compatibility gap above. The
 installed dependency audit reported one low-severity issue described above.
 
 After any checkout or dependency change, do not rely on this snapshot. Run the

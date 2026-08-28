@@ -1,5 +1,26 @@
 # New whylog repository creation report
 
+> Historical note: this report records the clean repository export and its
+> initial private GitHub creation. For the current operating state, see
+> `MAINTAINER_HANDOFF.md`.
+
+## Current status (2026-08-28 KST)
+
+- Canonical repository: `https://github.com/Juhwa-Lee1023/whylog`
+- Visibility: public (the repository was private when this report was created)
+- Default branch: `main`
+- Current package version: `0.5.0`
+- Current npm release: `whylog@0.5.0` on the `latest` dist-tag
+- Current release tags: `v0.4.0`, `v0.5.0`
+- GitHub Releases: none; releases have been represented by Git tags and npm
+  versions so far
+- The old `Lore-compatible` working tree is historical and is not the canonical
+  repository for future changes
+
+The original follow-up to review the private repository, make it public, and
+publish the initial package has been completed. Current operational follow-up
+is tracked in `MAINTAINER_HANDOFF.md`.
+
 ## Summary
 
 Created a brand-new clean repository export for `whylog` from the current local project snapshot.
@@ -7,7 +28,7 @@ Created a brand-new clean repository export for `whylog` from the current local 
 - New local repository path: `/Users/1004896/Documents/개인용/whylog`
 - Fresh git history: yes
 - GitHub repository created: yes
-- Visibility: private
+- Visibility at creation: private
 - Remote URL: `https://github.com/Juhwa-Lee1023/whylog.git`
 
 ## What was kept
@@ -116,15 +137,17 @@ Also confirmed:
 
 ## GitHub repository creation
 
-Private GitHub repository creation succeeded.
+Private GitHub repository creation succeeded at the time of export. The
+repository was subsequently made public.
 
 - Repository: `Juhwa-Lee1023/whylog`
 - URL: `https://github.com/Juhwa-Lee1023/whylog`
 - Remote configured as: `origin`
 
-## Remaining manual follow-up steps
+## Original follow-up disposition
 
-- Review the fresh private repository contents once on GitHub
-- Optionally configure branch protection and required checks
-- Decide when to make the repository public
-- Create and push the first release tag manually when ready, following `RELEASING.md`
+- Fresh repository review: completed
+- Public visibility decision: completed; the repository is public
+- Initial package publishing: completed; npm currently serves `whylog@0.5.0`
+- Release tagging: completed through `v0.5.0`
+- Branch protection and required checks: still not configured as of 2026-08-28
